@@ -25,7 +25,7 @@
 ]]
 
 DRIVER_NAME    = 'Driver Hub'
-DRIVER_VERSION = '0.2.3'
+DRIVER_VERSION = '0.2.5'
 HUB_C4Z        = 'driver_hub.c4z'
 UPDATE_REPO    = 'theoryav/control4-driver-hub'
 
@@ -384,7 +384,7 @@ local function updateDriversProp()
 end
 
 -- the hub registers itself so its own logs and actions show up too
-local HUB_ACTIONS = {
+HUB_ACTIONS = {
   { id = 'hub_status', label = 'Hub status', description = 'Server state, timers and registered drivers', readonly = true },
 }
 
@@ -457,7 +457,8 @@ local function handleDriverMessage(cmd, params)
     for _, a in ipairs(info.actions or {}) do
       if type(a) == 'table' and a.id then
         d.actions[#d.actions + 1] = { id = tostring(a.id), label = tostring(a.label or a.id),
-          description = tostring(a.description or ''), readonly = (a.readonly == true) }
+          description = tostring(a.description or ''), readonly = (a.readonly == true),
+          kind = a.kind and tostring(a.kind) or nil }
       end
     end
     d.lastSeen = now()
@@ -755,15 +756,15 @@ function StopServer(reason)
   end
 end
 
-local function armAutoOff()
+local function armAutoOff(secs)
   killTimer(S.server.timer)
-  local secs = autoOffSeconds()
+  secs = secs or autoOffSeconds()
   S.server.offAt = now() + secs
   setProp('Turns Off At', tsText(S.server.offAt))
   S.server.timer = C4:SetTimer(secs * 1000, function() StopServer('auto off') end)
 end
 
-function StartServer()
+function StartServer(secs)
   local pw = trim(prop('Password'))
   if #pw < 8 then
     StopServer('set a Password of at least 8 characters first')
@@ -783,7 +784,7 @@ function StartServer()
   S.server.on = true
   S.server.port = port
   S.server.startedAt = now()
-  armAutoOff()
+  armAutoOff(secs)
   local ip = controllerIp() or '<controller-ip>'
   setProp('Server Status', 'On')
   setProp('Server Address', 'http://' .. ip .. ':' .. port .. '/mcp')
@@ -828,7 +829,7 @@ local TOOLS = {
     inputSchema = schema({ driver = { type = 'string', description = 'Device id or part of the driver name' } }, { 'driver' }),
     annotations = { readOnlyHint = true } },
   { name = 'run_action', title = 'Run a driver action',
-    description = 'Run an action a driver declared (see list_drivers). Allowed only as the hub\'s "Actions Allowed" setting permits: read-only actions by default. Waits for the result up to wait_seconds; a late result appears in get_reports.',
+    description = 'Run an action a driver declared (see list_drivers). Allowed only as the hub\'s "Actions Allowed" setting permits: read-only actions by default; update installs need "Read-only plus updates" or "All actions". Waits for the result up to wait_seconds; a late result appears in get_reports.',
     inputSchema = schema({
       driver = { type = 'string', description = 'Device id or part of the driver name' },
       action = { type = 'string', description = 'Action id from list_drivers' },
@@ -866,16 +867,19 @@ local function findDrivers(sel)
   return out
 end
 
+function ActionAllowed(a)
+  local mode = prop('Actions Allowed') or 'Read-only actions'
+  if mode == 'All actions' then return true end
+  if mode == 'None' then return false end
+  if a.readonly == true then return true end
+  return mode == 'Read-only plus updates' and a.kind == 'update'
+end
+
 local function driverSummary(d)
   local acts = JSON.array({})
   for _, a in ipairs(d.actions or {}) do
     acts[#acts + 1] = { id = a.id, label = a.label, description = a.description, readonly = a.readonly,
-      allowed = (function()
-        local mode = prop('Actions Allowed') or 'Read-only actions'
-        if mode == 'All actions' then return true end
-        if mode == 'None' then return false end
-        return a.readonly == true
-      end)() }
+      kind = a.kind, allowed = ActionAllowed(a) }
   end
   return {
     device_id = d.id, name = d.name, room_name = deviceName(d.id), file = d.file, version = d.version,
@@ -1049,16 +1053,34 @@ local function runAction(args, handle, rpcId)
   for _, a in ipairs(d.actions or {}) do if a.id == tostring(args.action) then action = a end end
   if not action then return toolText('Driver ' .. tostring(d.name) .. ' has no action "' .. tostring(args.action) .. '".', true) end
   local mode = prop('Actions Allowed') or 'Read-only actions'
-  if mode == 'None' or (mode ~= 'All actions' and not action.readonly) then
+  if not ActionAllowed(action) then
     HubLog('warn', 'Refused action ' .. action.id .. ' on ' .. tostring(d.name) .. ' (Actions Allowed = ' .. mode .. ')')
     return toolText('Not allowed: the hub\'s "Actions Allowed" setting is "' .. mode .. '" and this action ' ..
-      (action.readonly and 'is read-only.' or 'changes something.') .. ' Ask the system owner to change it in Composer if needed.', true)
+      (action.readonly and 'is read-only.' or (action.kind == 'update' and 'installs an update (allowed under "Read-only plus updates").' or 'changes something.')) ..
+      ' Ask the system owner to change it in Composer if needed.', true)
   end
   HubLog('info', 'Running action ' .. action.id .. ' on ' .. tostring(d.name))
   if d.isHub then
     if action.id == 'hub_status' then return toolText(hubStatus()) end
   end
   if not handle then return toolText('Actions cannot run inside a batch request.', true) end
+  if d.isHub and action.run then
+    -- the hub's own actions (updates) run here and answer through the same pending request
+    S.reqSeq = S.reqSeq + 1
+    local reqId = tostring(S.reqSeq)
+    local wait = math.max(1, math.min(tonumber(args.wait_seconds) or 50, 60))
+    S.pending[reqId] = { handle = handle, rpcId = rpcId, dev = d.id, action = action.id }
+    S.pending[reqId].timer = C4:SetTimer(wait * 1000, function()
+      finishPending(reqId, true, 'Action "' .. action.id .. '" is still running after ' .. wait .. ' s; check get_logs shortly.')
+    end)
+    local ok, err = pcall(action.run, type(args.args) == 'table' and args.args or {}, {
+      reply = function(text, good)
+        addReport(d.id, 'Action: ' .. action.id, tostring(text), 'action')
+        finishPending(reqId, good ~= false, text)
+      end })
+    if not ok then finishPending(reqId, false, 'Action failed: ' .. tostring(err)) end
+    return nil, true
+  end
   S.reqSeq = S.reqSeq + 1
   local reqId = tostring(S.reqSeq)
   local wait = math.max(1, math.min(tonumber(args.wait_seconds) or 20, 60))
@@ -1250,9 +1272,46 @@ function OnDriverInit()
   S.debug = false
 end
 
+local function persistSet(k, v)
+  if C4.PersistSetValue then pcall(function() C4:PersistSetValue(k, v) end)
+  else pcall(function() PersistData = PersistData or {}; PersistData[k] = v end) end
+end
+local function persistGet(k)
+  local v = nil
+  if C4.PersistGetValue then pcall(function() v = C4:PersistGetValue(k) end) end
+  if v == nil then pcall(function() v = PersistData and PersistData[k] end) end
+  return v
+end
+
+-- Remember the server's off time when the hub updates itself, so the new version can
+-- switch the server back on for the time that was left (only after its own update).
+local function noteResume()
+  if S.server.on and S.server.offAt then
+    persistSet('HubResume', tostring(S.server.offAt) .. '|' .. DRIVER_VERSION)
+    HubLog('info', 'Server will come back on after this update until ' .. tsText(S.server.offAt))
+  end
+end
+
+local function resumeAfterOwnUpdate()
+  local r = persistGet('HubResume')
+  persistSet('HubResume', '')
+  if type(r) ~= 'string' or r == '' then return end
+  local offAt, from = r:match('^(%d+)|(.*)$')
+  offAt = tonumber(offAt)
+  if not offAt or from == DRIVER_VERSION then return end
+  local left = offAt - now()
+  if left < 60 then return end
+  HubLog('info', 'Updated from ' .. from .. '; turning the MCP server back on for the ' .. math.floor(left / 60) .. ' minutes left')
+  setProp('MCP Server', 'On')
+  StartServer(left)
+end
+
 function OnDriverLateInit()
-  TheoryUpdater.Setup({ repo = UPDATE_REPO, version = DRIVER_VERSION, file = HUB_C4Z,
-    log = function(m) HubLog('info', m) end })
+  HUB_ACTIONS = TheoryUpdater.AddHubActions(HUB_ACTIONS)
+  TheoryUpdater.Setup({ repo = UPDATE_REPO, version = DRIVER_VERSION, file = HUB_C4Z, noHubActions = true,
+    log = function(m) HubLog('info', m) end,
+    beforeInstall = function(entry) if entry and TheoryUpdater.cfg.file == HUB_C4Z then noteResume() end end,
+    onInstallFailed = function() persistSet('HubResume', '') end })
   loadRegistry()
   registerSelf()
   updateDriversProp()
@@ -1264,6 +1323,7 @@ function OnDriverLateInit()
   if prop('Debug Mode') == 'On' then setDebug(true) end
   HubLog('info', 'Driver Hub ' .. DRIVER_VERSION .. ' started')
   C4:SetTimer(5000, function() lookForDrivers() end)
+  C4:SetTimer(3000, function() resumeAfterOwnUpdate() end)
 end
 
 function OnDriverDestroyed()

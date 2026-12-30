@@ -2,7 +2,7 @@
 <html><head><meta charset="utf-8"><title>Driver Hub</title>
 <style>body{font-family:Arial,Helvetica,sans-serif;font-size:13px;max-width:820px;margin:16px;color:#222}h1{font-size:20px}h2{font-size:16px;border-bottom:1px solid #ccc;padding-top:8px}td,th{border:1px solid #ccc;padding:4px 6px;vertical-align:top;text-align:left}table{border-collapse:collapse}code{background:#f2f2f2;padding:0 3px}</style>
 </head><body>
-<h1>Driver Hub (agent) &ndash; version 0.2.3 (beta)</h1>
+<h1>Driver Hub (agent) &ndash; version 0.2.5 (beta)</h1>
 <p>THEORY drivers report their logs, reports and state to this agent. While its <b>MCP Server</b> is on, Claude can read them and run actions the drivers allow, without copying and pasting from Composer. A GitHub updater for all THEORY drivers will be added to this same agent later.</p>
 
 <h2>Setup</h2>
@@ -21,7 +21,7 @@
 <li>Only home-network addresses (10.x, 172.16&ndash;31.x, 192.168.x, 127.x) can connect. <b>Allowed Client IPs</b> narrows it further. Never forward this port on your router.</li>
 <li>Requests from web pages on public sites are refused.</li>
 <li>Passwords, tokens, keys, cookies and similar values are masked in everything the server returns, including this driver's own password.</li>
-<li><b>Actions Allowed</b>: <i>None</i>, <i>Read-only actions</i> (default: reports and status only) or <i>All actions</i> (also actions that change something).</li>
+<li><b>Actions Allowed</b>: <i>None</i>, <i>Read-only actions</i> (default: reports and status only), <i>Read-only plus updates</i> (also lets Claude install driver updates) or <i>All actions</i> (also actions that change something).</li>
 <li>Driver logs are only collected while the server is on.</li>
 </ul>
 
@@ -34,7 +34,7 @@
 <tr><td>Password</td><td>Required, 8+ characters.</td></tr>
 <tr><td>Port</td><td>TCP port on the controller (default 8765).</td></tr>
 <tr><td>Allowed Client IPs</td><td>Optional, comma separated, e.g. <code>192.168.1.20</code> or <code>192.168.1.*</code>. Blank = any home-network address.</td></tr>
-<tr><td>Actions Allowed</td><td>None / Read-only actions / All actions.</td></tr>
+<tr><td>Actions Allowed</td><td>None / Read-only actions / Read-only plus updates / All actions.</td></tr>
 <tr><td colspan="2"><b>Status</b></td></tr>
 <tr><td>Server Status, Server Address, Turns Off At, Last Client, Connected Drivers</td><td>Read-only.</td></tr>
 <tr><td colspan="2"><b>Updates</b></td></tr>
@@ -70,7 +70,7 @@
 <p>Add <code>hub_reporter.lua</code> to the driver's .c4z, <code>require('hub_reporter')</code> at the top of driver.lua, and call <code>HubReporter.Setup{...}</code> in OnDriverLateInit (see the comments at the top of that file). It finds the hub by file name <code>driver_hub.c4z</code>, does nothing if no hub is installed, and hooks ExecuteCommand for the <code>HUB_*</code> messages. Messages: driver&rarr;hub HUB_REGISTER, HUB_LOG, HUB_REPORT, HUB_STATE, HUB_ACTION_RESULT; hub&rarr;driver HUB_HELLO, HUB_CAPTURE, HUB_RUN_ACTION (via C4:SendToDevice, long text split in 6 KB parts).</p>
 
 <h2>Updates</h2>
-<p>Versions come from <code>releases.json</code> in the driver's GitHub repo. Statuses: alpha, beta, release candidate, stable, critical (stable that skips the wait), withdrawn (hidden). Every download is checked against its SHA-256 before install. Installing writes the .c4z into the controller's driver store and asks Director to run the same update as Composer's Update Driver, so bindings and programming are kept. This method is not documented by Control4; if an OS update blocks it, Update Status says so and you can update in Composer as usual. After the hub updates itself, its MCP server is off until you turn it on again.</p>
+<p>Versions come from <code>releases.json</code> in the driver's GitHub repo. Statuses: alpha, beta, release candidate, stable, critical (stable that skips the wait), withdrawn (hidden). Every download is checked against its SHA-256 before install. Installing writes the .c4z into the controller's driver store and asks Director to run the same update as Composer's Update Driver, so bindings and programming are kept. This method is not documented by Control4; if an OS update blocks it, Update Status says so and you can update in Composer as usual. If the MCP server was on when the hub updated itself, it comes back on afterwards for the time that was left on its timer; any other restart leaves it off. Claude can run <code>update_check</code> and <code>update_install</code> through the hub (installs need <i>Read-only plus updates</i> or <i>All actions</i>).</p>
 
 <h2>Technical reference</h2>
 <p>HTTP/1.1 on the controller, <code>POST /mcp</code>, JSON-RPC 2.0 with plain JSON responses (no SSE). Header <code>Authorization: Bearer &lt;password&gt;</code>. Answers MCP protocol versions 2024-11-05 to 2025-11-25 (initialize handshake) and 2026-07-28 (stateless, server/discover). <code>GET /health</code> answers <code>ok</code> without a password.</p>
@@ -84,5 +84,5 @@
 </ul>
 
 <h2>Version history</h2>
-<p>0.2.3 (xml 6, 2026-12-30): checks for updates by itself 20-80 seconds after starting.<br>0.2.2 (xml 5, 2026-12-30): first release delivered by the updater (no functional changes).<br>0.2.1 (xml 4, 2026-12-30): update source set to github.com/theoryav/control4-driver-hub.<br>0.2.0 (xml 3, 2026-12-30): GitHub updater (Current/Server Version, version dropdown, automatic stable updates). Driver Version property replaced by Current Version.<br>0.1.1 (xml 2, 2026-12-30): project device list now includes proxies, agents and rooms.<br>0.1.0 (xml 1, 2026-12-30): first test version, MCP server half only.</p>
+<p>0.2.5 (xml 8, 2026-12-30): test release for the updater (no functional changes).<br>0.2.4 (xml 7, 2026-12-30): fixes installs failing at the file write; logs each install step; update check and install actions for Claude; Read-only plus updates setting; MCP server resumes after the hub updates itself.<br>0.2.3 (xml 6, 2026-12-30): checks for updates by itself 20-80 seconds after starting.<br>0.2.2 (xml 5, 2026-12-30): first release delivered by the updater (no functional changes).<br>0.2.1 (xml 4, 2026-12-30): update source set to github.com/theoryav/control4-driver-hub.<br>0.2.0 (xml 3, 2026-12-30): GitHub updater (Current/Server Version, version dropdown, automatic stable updates). Driver Version property replaced by Current Version.<br>0.1.1 (xml 2, 2026-12-30): project device list now includes proxies, agents and rooms.<br>0.1.0 (xml 1, 2026-12-30): first test version, MCP server half only.</p>
 </body></html>

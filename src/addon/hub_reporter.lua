@@ -1,6 +1,6 @@
 --[[
   hub_reporter.lua - add-on that lets any THEORY driver report to the Driver Hub agent.
-  Version 1.0.0. Self-contained (no other libraries). Safe when no hub is installed:
+  Version 1.1.0. Self-contained (no other libraries). Safe when no hub is installed:
   every call becomes a no-op until a hub is found.
 
   HOW TO ADD IT TO A DRIVER
@@ -33,7 +33,7 @@
 
 HubReporter = HubReporter or {}
 local H = HubReporter
-H.ADDON_VERSION = '1.0.0'
+H.ADDON_VERSION = '1.1.0'
 H.HUB_FILES = { 'driver_hub.c4z' }
 H.HUB_PROXY = 'driver_hub'
 H.CHUNK = 6000
@@ -127,7 +127,7 @@ function H.Register()
   if not H.cfg then return end
   local acts = {}
   for _, a in ipairs(H.cfg.actions or {}) do
-    acts[#acts + 1] = { id = a.id, label = a.label or a.id, description = a.description or '', readonly = a.readonly == true }
+    acts[#acts + 1] = { id = a.id, label = a.label or a.id, description = a.description or '', readonly = a.readonly == true, kind = a.kind }
   end
   local file = nil
   pcall(function() file = C4:GetDriverFileName() end)
@@ -200,6 +200,10 @@ end
 
 function H.Setup(cfg)
   H.cfg = cfg or {}
+  -- the updater add-on (if included) offers its check/install actions through the hub too
+  if TheoryUpdater and TheoryUpdater.AddHubActions and TheoryUpdater.cfg and not TheoryUpdater.cfg.noHubActions then
+    H.cfg.actions = TheoryUpdater.AddHubActions(H.cfg.actions or {})
+  end
   -- hook ExecuteCommand so drivers don't have to
   if not H.hooked and type(ExecuteCommand) == 'function' then
     local orig = ExecuteCommand

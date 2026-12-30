@@ -2,8 +2,38 @@
   "family": "driver-hub",
   "releases": [
     {
-      "version": "0.2.3",
+      "version": "0.2.5",
       "status": "beta",
+      "critical": false,
+      "published": "2026-12-30",
+      "stable_since": null,
+      "notes": "Test release for the updater; no functional changes.",
+      "files": {
+        "driver_hub.c4z": {
+          "version": "0.2.5",
+          "url": "https://raw.githubusercontent.com/theoryav/control4-driver-hub/main/c4z/0.2.5/driver_hub.c4z",
+          "sha256": "02ad607ba7813053d09c5802ecfd7dce75834a1ca87e4e59fea551a21d57fa11"
+        }
+      }
+    },
+    {
+      "version": "0.2.4",
+      "status": "beta",
+      "critical": false,
+      "published": "2026-12-30",
+      "stable_since": null,
+      "notes": "Fixes installs failing at the file write; update actions for Claude; MCP server resumes after a self-update.",
+      "files": {
+        "driver_hub.c4z": {
+          "version": "0.2.4",
+          "url": "https://raw.githubusercontent.com/theoryav/control4-driver-hub/main/c4z/0.2.4/driver_hub.c4z",
+          "sha256": "49999a110dd9868517ccdc9e1f6496ff26f4d349bb600ec9e79c86534e48b161"
+        }
+      }
+    },
+    {
+      "version": "0.2.3",
+      "status": "withdrawn",
       "critical": false,
       "published": "2026-12-30",
       "stable_since": null,
@@ -18,7 +48,7 @@
     },
     {
       "version": "0.2.2",
-      "status": "beta",
+      "status": "withdrawn",
       "critical": false,
       "published": "2026-12-30",
       "stable_since": null,

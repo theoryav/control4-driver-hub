@@ -306,6 +306,89 @@ drv.HubReporter.hub = nil
 advance(6)
 check(hub2.S.drivers[200].lastSeen ~= nil and not hub2.S.drivers[200].fromMemory, 'driver re-registered after hello')
 
+print('Hub update actions through MCP')
+-- give the hub's updater a manifest via a fake C4:url and a fake hash
+local MURL = 'https://raw.githubusercontent.com/theoryav/control4-driver-hub/main/releases.json'
+local hubBody = 'PK\3\4' .. string.rep('h', 300)
+hub.C4.url = function()
+  local t = {}
+  function t:SetOptions() return self end
+  function t:OnDone(f) self.done = f; return self end
+  function t:Get(u)
+    if u == MURL then
+      self.done(self, { { code = 200, body = '{"releases":[{"version":"9.0.0","status":"beta","notes":"test","files":{"driver_hub.c4z":{"version":"9.0.0","url":"https://x/hub.c4z","sha256":"fakehash"}}}]}' } }, 0)
+    elseif u == 'https://x/hub.c4z' then self.done(self, { { code = 200, body = hubBody } }, 0)
+    else self.done(self, {}, 6, 'nope') end
+    return self
+  end
+  return t
+end
+hub.C4.Hash = function() return 'fakehash' end
+local store = {}
+local fh = {}
+hub.C4.FileSetDir = function() return true end
+hub.C4.FileExists = function(self, n) return store[n] ~= nil end
+hub.C4.FileOpen = function(self, n) fh[#fh + 1] = { n = n, pos = 0 }; store[n] = store[n] or ''; return #fh end
+hub.C4.FileSetPos = function(self, h, p) fh[h].pos = p end
+hub.C4.FileGetSize = function(self, h) return #store[fh[h].n] end
+hub.C4.FileRead = function(self, h, n) return store[fh[h].n]:sub(1, n) end
+hub.C4.FileWrite = function(self, h, n, d) store[fh[h].n] = d; return #d end
+hub.C4.FileClose = function() end
+hub.C4.FileDelete = function(self, n) store[n] = nil end
+local soap = {}
+hub.C4.CreateTCPClient = function()
+  local c = {}
+  function c:OnConnect(f) self.a = f; return self end
+  function c:OnRead(f) self.b = f; return self end
+  function c:OnError(f) return self end
+  function c:Write(d) soap[#soap + 1] = d end
+  function c:ReadUntil() end
+  function c:Close() end
+  function c:Connect() self.a(self); self.b(self, '<result>ok</result>') return self end
+  return c
+end
+hub2.C4 = hub.C4
+P2 = hub2.Properties
+P2['Password'] = 'correct-horse'; P2['Actions Allowed'] = 'Read-only actions'; P2['Port'] = '8765'
+P2['MCP Server'] = 'On'; hub2.OnPropertyChanged('MCP Server')
+check(hub2.S.server.on, 'hub2 server on')
+hub = hub2 -- rpc() helper uses `hub`
+local acts = {}
+code, r = rpc('tools/call', { name = 'list_drivers', arguments = {} })
+check(r.result.content[1].text:find('update_install') and r.result.content[1].text:find('update_check'), 'hub lists update actions')
+code, r = rpc('tools/call', { name = 'run_action', arguments = { driver = '100', action = 'update_check' } })
+check(code == 200 and r.result.content[1].text:find('9.0.0 %(beta%)'), 'update_check returns newer versions')
+code, r = rpc('tools/call', { name = 'run_action', arguments = { driver = '100', action = 'update_install', args = { version = '9.0.0' } } })
+check(r.result.isError and r.result.content[1].text:find('Read%-only plus updates'), 'install blocked under Read-only actions')
+check(#soap == 0, 'nothing installed')
+P2['Actions Allowed'] = 'Read-only plus updates'
+code, r = rpc('tools/call', { name = 'run_action', arguments = { driver = '100', action = 'update_install', args = { version = '9.0.0' } } })
+check(store['driver_hub.c4z'] == hubBody and #soap == 1, 'install allowed under Read-only plus updates')
+local resume = hub2.PersistData.HubResume or ''
+check(resume:find('|0.2.5$'), 'resume note saved before own update: ' .. resume)
+code, r = rpc('tools/call', { name = 'run_action', arguments = { driver = 'Test', action = 'reboot' } })
+check(r.result.isError, 'non-update changing action still blocked')
+
+print('Server resumes after own update only')
+local offAt = hub2.S.server.offAt
+local hub3 = load(100, 'driver_hub.c4z', 'Driver Hub', BASE .. '/hub/driver.lua')
+hub3.PersistData = hub2.PersistData
+hub3.DRIVER_VERSION_OVERRIDE = true
+for k, v in pairs(P2) do hub3.Properties[k] = v end
+-- pretend the new build is a different version
+local src = io.open(BASE .. '/hub/driver.lua'):read('*a'):gsub("DRIVER_VERSION = '0.2.5'", "DRIVER_VERSION = '9.0.0'")
+local f3 = assert(loadstring(src)); setfenv(f3, hub3); f3()
+hub3.C4.CreateServer = hub.C4.CreateServer
+hub3.OnDriverInit(); hub3.OnDriverLateInit()
+advance(4)
+check(hub3.S.server.on and hub3.Properties['MCP Server'] == 'On', 'server back on after own update')
+check(math.abs(hub3.S.server.offAt - offAt) <= 5, 'same off time kept')
+local hub4 = load(100, 'driver_hub.c4z', 'Driver Hub', BASE .. '/hub/driver.lua')
+hub4.PersistData = hub3.PersistData
+for k, v in pairs(P2) do hub4.Properties[k] = v end
+hub4.OnDriverInit(); hub4.OnDriverLateInit(); advance(4)
+check(not hub4.S.server.on, 'plain restart keeps server off')
+
 print('Redaction unit checks')
 local R = hub2.Redact
 check(R('{"accessToken":"abc.def"}') == '{"accessToken":"***"}', 'json token')

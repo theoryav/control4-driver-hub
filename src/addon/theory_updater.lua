@@ -1,6 +1,6 @@
 --[[
   theory_updater.lua - GitHub updater add-on for THEORY Control4 drivers.
-  Version 1.0.1. Self-contained. Written from scratch for THEORY.
+  Version 1.1.0. Self-contained. Written from scratch for THEORY.
 
   WHAT IT DOES
   - Reads releases.json from the driver family's GitHub repo.
@@ -52,7 +52,7 @@
 
 TheoryUpdater = TheoryUpdater or {}
 local U = TheoryUpdater
-U.ADDON_VERSION = '1.0.1'
+U.ADDON_VERSION = '1.1.0'
 U.CHECK_EVERY_S = 6 * 3600
 U.AUTO_WINDOW = { 2, 5 }   -- local hours [start, end)
 U.UNLOCK = 'c29tZXNwZWNpYWxrZXk=++11'
@@ -265,37 +265,57 @@ function U.Sha256(data)
   return h and h:lower() or nil
 end
 
+local function readAll(name)
+  local fh = C4:FileOpen(name)
+  if not fh or fh == -1 then return nil, 'open for read failed' end
+  local size = C4:FileGetSize(fh) or 0
+  pcall(function() C4:FileSetPos(fh, 0) end)       -- FileOpen does not always start at 0
+  local data = size > 0 and C4:FileRead(fh, size) or ''
+  C4:FileClose(fh)
+  return data or '', size
+end
+
+local function writeAll(name, data)
+  pcall(function() C4:FileDelete(name) end)
+  local fh = C4:FileOpen(name)
+  if not fh or fh == -1 then return false, 'open for write failed' end
+  pcall(function() C4:FileSetPos(fh, 0) end)
+  local n = C4:FileWrite(fh, #data, data)
+  C4:FileClose(fh)
+  if n ~= #data then return false, 'wrote ' .. tostring(n) .. ' of ' .. #data .. ' bytes' end
+  local back, size = readAll(name)
+  if size ~= #data then return false, 'size after write ' .. tostring(size) .. ', expected ' .. #data end
+  if back ~= data then return false, 'read-back differs (got ' .. #tostring(back) .. ' bytes)' end
+  return true
+end
+
 local function writeToDriverStore(name, body)
   pcall(function() C4:FileSetDir(U.UNLOCK) end)
   local okDir = false
   pcall(function() okDir = C4:FileSetDir('C4Z_ROOT') ~= false end)
   if not okDir then return false, 'the driver store is not reachable on this OS' end
+  log('Driver store opened')
   local backup = nil
-  pcall(function()
+  local okB, errB = pcall(function()
     if C4:FileExists(name) then
-      local fh = C4:FileOpen(name)
-      if fh and fh ~= -1 then
-        backup = C4:FileRead(fh, C4:FileGetSize(fh))
-        C4:FileClose(fh)
-      end
+      local data, size = readAll(name)
+      if data and #data > 0 and #data == size then backup = data end
+      log('Current ' .. name .. ' in store: ' .. tostring(size) .. ' bytes, kept copy ' .. tostring(backup and #backup or 0))
+    else
+      log(name .. ' not in store yet')
     end
   end)
-  local function write(data)
-    pcall(function() C4:FileDelete(name) end)
-    local fh = C4:FileOpen(name)
-    if not fh or fh == -1 then return false end
-    local n = C4:FileWrite(fh, #data, data)
-    C4:FileClose(fh)
-    if n ~= #data then return false end
-    local rh = C4:FileOpen(name)
-    local back = C4:FileRead(rh, C4:FileGetSize(rh))
-    C4:FileClose(rh)
-    return back == data
+  if not okB then log('Reading current file failed: ' .. tostring(errB)) end
+  local ok, good, why = pcall(writeAll, name, body)
+  if ok and good then log('Wrote ' .. #body .. ' bytes'); return true end
+  local reason = ok and why or tostring(good)
+  log('Write failed: ' .. tostring(reason))
+  -- put the old file back, but never replace it with an empty or partial copy
+  if backup then
+    local okR, goodR, whyR = pcall(writeAll, name, backup)
+    log('Restore old file: ' .. ((okR and goodR) and 'ok' or tostring(okR and whyR or goodR)))
   end
-  local ok, good = pcall(write, body)
-  if ok and good then return true end
-  if backup then pcall(write, backup) end
-  return false, 'could not write ' .. name .. ' to the driver store'
+  return false, 'could not write ' .. name .. ' to the driver store (' .. tostring(reason) .. ')'
 end
 
 local function askDirectorToUpdate(name, cb)
@@ -337,19 +357,24 @@ function U.Install(entry, why, done)
   httpGet(entry.file.url, function(body, err)
     local function fail(msg)
       U.busy = false
+      if U.cfg.onInstallFailed then pcall(U.cfg.onInstallFailed, msg) end
       setProp('Update Status', 'Update to ' .. entry.version .. ' failed: ' .. msg .. '. Use Update Driver in Composer.')
       log('Install failed: ' .. msg)
       if done then done(false, msg) end
     end
     if not body then return fail(err) end
+    log('Downloaded ' .. #body .. ' bytes')
     if #body < 100 then return fail('download too small') end
     local sum = U.Sha256(body)
     if not sum then return fail('this controller cannot check SHA-256') end
     if sum ~= tostring(entry.file.sha256):lower() then return fail('download did not match its checksum') end
     if body:sub(1, 2) ~= 'PK' then return fail('download is not a .c4z') end
+    log('Checksum ok')
     local ok, werr = writeToDriverStore(name, body)
     if not ok then return fail(werr) end
+    if U.cfg.beforeInstall then pcall(U.cfg.beforeInstall, entry) end
     setProp('Update Status', 'Installing ' .. entry.version .. '...')
+    log('Asking Director to update ' .. name)
     askDirectorToUpdate(name, function(good, msg)
       U.busy = false
       if good then
@@ -417,17 +442,26 @@ end
 function U.Check(manual, after)
   if not U.cfg or not U.cfg.repo or U.cfg.repo:find('OWNER', 1, true) then
     setProp('Update Status', 'No update source set for this driver yet')
+    if after then after(false, 'no update source set') end
     return
   end
   if manual then setProp('Update Status', 'Checking...') end
   httpGet(U.ManifestUrl(), function(body, err)
-    if not body then setProp('Update Status', 'Could not check for updates: ' .. tostring(err)); return end
+    if not body then
+      setProp('Update Status', 'Could not check for updates: ' .. tostring(err))
+      if after then after(false, 'could not check for updates: ' .. tostring(err)) end
+      return
+    end
     local m, jerr = U.JsonDecode(body)
-    if type(m) ~= 'table' then setProp('Update Status', 'releases.json could not be read: ' .. tostring(jerr)); return end
+    if type(m) ~= 'table' then
+      setProp('Update Status', 'releases.json could not be read: ' .. tostring(jerr))
+      if after then after(false, 'releases.json could not be read') end
+      return
+    end
     U.manifest = m
     U.lastCheck = now()
     U.Apply(m)
-    if after then after(); return end
+    if after then after(true); return end
     if prop('Automatic Updates') == 'On' and not manual and inAutoWindow() and isLeader() then
       local e, why = U.AutoCandidate(U.entries, U.cfg.version, tonumber(prop('Stable Days')) or 7)
       if e then U.Install(e, 'automatic, ' .. why) end
@@ -437,7 +471,8 @@ end
 
 function U.InstallSelected()
   local sel = prop('Available Versions')
-  local function go()
+  local function go(ok)
+    if ok == false then return end
     local e = U.byLabel and U.byLabel[sel]
     if not e then setProp('Update Status', 'Pick a version in Available Versions first'); return end
     U.Install(e, 'selected by hand')
@@ -446,13 +481,83 @@ function U.InstallSelected()
 end
 
 function U.InstallStable()
-  U.Check(true, function()
+  U.Check(true, function(ok)
+    if not ok then return end
     local s = U.LatestStable(U.entries or {})
     if not s or U.CompareVersions(s.version, U.cfg.version) <= 0 then
       setProp('Update Status', 'Already on the latest stable version'); return
     end
     U.Install(s, 'latest stable, by hand')
   end)
+end
+
+---------------------------------------------------------------------------
+-- actions for the Driver Hub (so Claude can check and install through it)
+---------------------------------------------------------------------------
+function U.StatusText()
+  local lines = { 'Driver file: ' .. tostring(U.cfg.file), 'Current Version: ' .. tostring(U.cfg.version),
+    'Server Version (latest stable): ' .. tostring(prop('Server Version')),
+    'Automatic Updates: ' .. tostring(prop('Automatic Updates')) .. ', Stable Days: ' .. tostring(prop('Stable Days')),
+    'Update Status: ' .. tostring(prop('Update Status')) }
+  local newer = U.NewerThan(U.entries or {}, U.cfg.version)
+  if #newer == 0 then lines[#lines + 1] = 'Newer versions: none'
+  else
+    lines[#lines + 1] = 'Newer versions:'
+    for _, e in ipairs(newer) do
+      local notes = e.release and e.release.notes
+      lines[#lines + 1] = '  ' .. U.DropdownLabel(e) .. ((notes and notes ~= '') and (' - ' .. tostring(notes)) or '')
+    end
+  end
+  return table.concat(lines, '\n')
+end
+
+local function reply(ctx, text, ok)
+  if type(ctx) == 'table' and ctx.reply then ctx.reply(text, ok)
+  elseif HubReporter and HubReporter.ActionResult then HubReporter.ActionResult(ctx, text, ok) end
+end
+
+function U.InstallVersion(version, cb)
+  U.Check(true, function(ok, err)
+    if not ok then cb(false, err); return end
+    local pick = nil
+    if not version or version == '' then
+      pick = U.LatestStable(U.entries or {})
+      if not pick then cb(false, 'there is no stable release'); return end
+    else
+      for _, e in ipairs(U.entries or {}) do if U.CompareVersions(e.version, version) == 0 then pick = e end end
+      if not pick then cb(false, 'version ' .. tostring(version) .. ' is not in releases.json'); return end
+    end
+    if U.CompareVersions(pick.version, U.cfg.version) <= 0 then
+      cb(false, pick.version .. ' is not newer than the installed ' .. U.cfg.version); return
+    end
+    U.Install(pick, 'requested through the Driver Hub', function(good, msg)
+      cb(good, good and ('Installed ' .. pick.version .. '. The driver restarts with the new version.') or msg)
+    end)
+  end)
+end
+
+function U.HubActions()
+  return {
+    { id = 'update_check', label = 'Check for updates', readonly = true,
+      description = 'Check GitHub now; returns current, latest stable and every newer version with its status',
+      run = function(args, ctx)
+        U.Check(true, function(ok, err) reply(ctx, ok and U.StatusText() or ('Check failed: ' .. tostring(err)), ok) end)
+        return nil
+      end },
+    { id = 'update_install', label = 'Install a version', readonly = false, kind = 'update',
+      description = 'Install a newer version now. args: {"version":"1.2.3"}; omit version for the latest stable',
+      run = function(args, ctx)
+        U.InstallVersion(type(args) == 'table' and args.version or nil, function(ok, msg) reply(ctx, msg, ok) end)
+        return nil
+      end },
+  }
+end
+
+function U.AddHubActions(list)
+  local have = {}
+  for _, a in ipairs(list) do have[a.id] = true end
+  for _, a in ipairs(U.HubActions()) do if not have[a.id] then list[#list + 1] = a end end
+  return list
 end
 
 ---------------------------------------------------------------------------
@@ -487,6 +592,11 @@ function U.Setup(cfg)
       if origProp then return origProp(name) end
     end
     U.hooked = true
+  end
+  -- offer the update actions through the Driver Hub when the reporter add-on is present
+  if not U.cfg.noHubActions and HubReporter and HubReporter.cfg then
+    HubReporter.cfg.actions = U.AddHubActions(HubReporter.cfg.actions or {})
+    pcall(HubReporter.Register)
   end
   if U.timer then pcall(function() U.timer:Cancel() end) end
   -- first check 20-80 s after start (install, update or reboot), then every 6 hours;

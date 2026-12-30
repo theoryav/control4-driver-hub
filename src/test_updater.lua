@@ -51,10 +51,11 @@ function C4:FileSetDir(d)
 end
 local handles, hn = {}, 0
 function C4:FileExists(n) return fs[n] ~= nil end
-function C4:FileOpen(n) hn = hn + 1; handles[hn] = { name = n, buf = fs[n] or '' }; fs[n] = fs[n] or ''; return hn end
+function C4:FileOpen(n) hn = hn + 1; handles[hn] = { name = n, buf = fs[n] or '', pos = #(fs[n] or '') }; fs[n] = fs[n] or ''; return hn end
+function C4:FileSetPos(h, p) handles[h].pos = p end
 function C4:FileGetSize(h) return #handles[h].buf end
-function C4:FileRead(h, n) return handles[h].buf:sub(1, n) end
-function C4:FileWrite(h, n, d) handles[h].buf = handles[h].buf .. d; fs[handles[h].name] = handles[h].buf; return #d end
+function C4:FileRead(h, n) local hd = handles[h]; local d = hd.buf:sub(hd.pos + 1, hd.pos + n); hd.pos = hd.pos + #d; return d end
+function C4:FileWrite(h, n, d) local hd = handles[h]; hd.buf = hd.buf:sub(1, hd.pos) .. d .. hd.buf:sub(hd.pos + #d + 1); hd.pos = hd.pos + #d; fs[hd.name] = hd.buf; return #d end
 function C4:FileClose(h) handles[h] = nil end
 function C4:FileDelete(n) fs[n] = nil end
 function C4:CreateTCPClient()
@@ -186,6 +187,15 @@ dirOk = false
 U.Install(U.EntriesFor(manifest, 'test.c4z')[5], 'test')
 check(env.Properties['Update Status']:find('driver store is not reachable') and env.Properties['Update Status']:find('Update Driver in Composer'), 'falls back to manual message')
 dirOk = true
+
+print('Write failure keeps the old file (never empties it)')
+fs['test.c4z'] = 'PK-old-file-contents'
+local realWrite = C4.FileWrite
+C4.FileWrite = function(self, h, n, d) if #d > 100 then return 5 end return realWrite(self, h, n, d) end
+U.Install(U.EntriesFor(manifest, 'test.c4z')[5], 'test')
+check(fs['test.c4z'] == 'PK-old-file-contents', 'old store file restored intact')
+check(env.Properties['Update Status']:find('wrote 5 of'), 'reason shown: ' .. env.Properties['Update Status'])
+C4.FileWrite = realWrite
 
 print('Director refuses')
 directorReply = nil
