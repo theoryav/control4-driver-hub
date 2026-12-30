@@ -2,6 +2,21 @@
   "family": "driver-hub",
   "releases": [
     {
+      "version": "0.2.3",
+      "status": "beta",
+      "critical": false,
+      "published": "2026-12-30",
+      "stable_since": null,
+      "notes": "Checks for updates by itself 20-80 seconds after starting.",
+      "files": {
+        "driver_hub.c4z": {
+          "version": "0.2.3",
+          "url": "https://raw.githubusercontent.com/theoryav/control4-driver-hub/main/c4z/0.2.3/driver_hub.c4z",
+          "sha256": "8a70145142fb9a5d3e594f3ddb9da351dfd52ac0b5aca1946208fb16e2287573"
+        }
+      }
+    },
+    {
       "version": "0.2.2",
       "status": "beta",
       "critical": false,

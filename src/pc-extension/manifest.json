@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "control4-driver-hub",
   "display_name": "Control4 Driver Hub",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Lets Claude read Control4 driver logs and reports from the Driver Hub agent on your controller.",
   "long_description": "Passes messages between Claude and the THEORY Driver Hub agent running on your Control4 controller. The controller does all the work; this extension only forwards requests over your home network using the hub password. Turn the hub's MCP Server on in Composer before using it.",
   "author": {

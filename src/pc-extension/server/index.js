@@ -11,7 +11,7 @@ const readline = require('readline');
 const HUB_URL = (process.env.HUB_URL || '').trim().replace(/\/+$/, '');
 const HUB_PASSWORD = process.env.HUB_PASSWORD || '';
 const TIMEOUT_MS = 75000; // run_action may wait up to 60 s on the controller
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 
 let fallbackTools = [];
 try { fallbackTools = JSON.parse(fs.readFileSync(path.join(__dirname, 'tools.json'), 'utf8')); } catch (e) { /* none */ }
@@ -66,7 +66,22 @@ async function forward(msg) {
 // still loads and every tool call explains what to check.
 function localAnswer(msg, err) {
   if (msg.id === undefined || msg.id === null) return null;
+  const a = localAnswerInner(msg, err);
+  if (a && a.result) {
+    // newer MCP clients require resultType on every result
+    a.result.resultType = 'complete';
+    a.result._meta = Object.assign({}, a.result._meta, { 'io.modelcontextprotocol/serverInfo': { name: 'control4-driver-hub-bridge', version: VERSION } });
+  }
+  return a;
+}
+
+function localAnswerInner(msg, err) {
   switch (msg.method) {
+    case 'server/discover':
+      return { jsonrpc: '2.0', id: msg.id, result: {
+        supportedVersions: ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'],
+        capabilities: { tools: {} }, ttlMs: 10000, cacheScope: 'private',
+        instructions: 'Control4 Driver Hub (via this PC). The controller is not answering right now: ' + err } };
     case 'initialize':
       return { jsonrpc: '2.0', id: msg.id, result: {
         protocolVersion: (msg.params && msg.params.protocolVersion) || '2025-06-18',
@@ -74,7 +89,7 @@ function localAnswer(msg, err) {
         serverInfo: { name: 'control4-driver-hub-bridge', version: VERSION },
         instructions: 'Control4 Driver Hub (via this PC). The controller is not answering right now: ' + err } };
     case 'tools/list':
-      return { jsonrpc: '2.0', id: msg.id, result: { tools: fallbackTools } };
+      return { jsonrpc: '2.0', id: msg.id, result: { tools: fallbackTools, ttlMs: 10000, cacheScope: 'private' } };
     case 'tools/call':
       return { jsonrpc: '2.0', id: msg.id, result: { isError: true, content: [{ type: 'text', text: hubDownText(err) }] } };
     case 'ping':

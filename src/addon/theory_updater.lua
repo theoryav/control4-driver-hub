@@ -1,6 +1,6 @@
 --[[
   theory_updater.lua - GitHub updater add-on for THEORY Control4 drivers.
-  Version 1.0.0. Self-contained. Written from scratch for THEORY.
+  Version 1.0.1. Self-contained. Written from scratch for THEORY.
 
   WHAT IT DOES
   - Reads releases.json from the driver family's GitHub repo.
@@ -52,7 +52,7 @@
 
 TheoryUpdater = TheoryUpdater or {}
 local U = TheoryUpdater
-U.ADDON_VERSION = '1.0.0'
+U.ADDON_VERSION = '1.0.1'
 U.CHECK_EVERY_S = 6 * 3600
 U.AUTO_WINDOW = { 2, 5 }   -- local hours [start, end)
 U.UNLOCK = 'c29tZXNwZWNpYWxrZXk=++11'
@@ -472,6 +472,7 @@ function U.Setup(cfg)
   if not U.cfg.file then pcall(function() U.cfg.file = C4:GetDriverFileName() end) end
   U.cfg.version = tostring(U.cfg.version or '0')
   setProp('Current Version', U.cfg.version)
+  setProp('Update Status', 'Checking for updates shortly...')
   if not U.hooked then
     local origExec = ExecuteCommand
     ExecuteCommand = function(cmd, params)
@@ -488,8 +489,10 @@ function U.Setup(cfg)
     U.hooked = true
   end
   if U.timer then pcall(function() U.timer:Cancel() end) end
-  -- first check 2-4 minutes after start, then every 6 hours (spread out so drivers don't all ask at once)
-  local first = (120 + math.random(0, 120)) * 1000
+  -- first check 20-80 s after start (install, update or reboot), then every 6 hours;
+  -- the random delay keeps many drivers from asking GitHub at the same moment
+  pcall(function() math.randomseed(os.time() + (C4:GetDeviceID() or 0)) end)
+  local first = (20 + math.random(0, 60)) * 1000
   U.firstTimer = C4:SetTimer(first, function() U.Check(false) end)
   U.timer = C4:SetTimer(U.CHECK_EVERY_S * 1000, function() U.Check(false) end, true)
 end
