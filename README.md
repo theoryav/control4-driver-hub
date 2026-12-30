@@ -12,6 +12,16 @@ A Control4 agent driver by THEORY that:
 
 Full documentation is in the driver's Documentation tab ([`src/hub/www/documentation.html`](src/hub/www/documentation.html)).
 
+## Tested equipment
+
+Confirmed working on real hardware.
+
+| Controller | OS | Driver version | Verified |
+| --- | --- | --- | --- |
+| Control4 CORE 3 | 4.2.1 | 0.1.0 to 0.2.5 (beta) | MCP server: hub status, driver logs and device variables read from Claude Desktop through the extension. Updater: 0.2.5 installed from GitHub, the driver restarted and reconnected on its own. |
+
+Other controllers running OS 3.3 or later should work but have not been tested yet. Reports are welcome.
+
 ## Repository layout
 
 | Path | What |
