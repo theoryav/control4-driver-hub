@@ -1,0 +1,248 @@
+<devicedata>
+	<copyright>Copyright 2026 THEORY.</copyright>
+	<manufacturer>THEORY</manufacturer>
+	<creator>Steven Stogrin</creator>
+	<name>Driver Hub</name>
+	<model>Driver Hub</model>
+	<created>12/30/2026 19:00</created>
+	<modified>12/30/2026 20:35</modified>
+	<version>5</version>
+	<control>lua_gen</control>
+	<controlmethod>IP</controlmethod>
+	<driver>DriverWorks</driver>
+	<minimum_os_version>3.3.0</minimum_os_version>
+	<small image_source="c4z">icons/device_sm.png</small>
+	<large image_source="c4z">icons/device_lg.png</large>
+	<agent>true</agent>
+	<combo>true</combo>
+	<proxies>
+		<proxy image_source="c4z" small_image="icons/device_sm.png" large_image="icons/device_lg.png">driver_hub</proxy>
+	</proxies>
+	<capabilities/>
+	<commands>
+		<command>
+			<name>Start MCP Server</name>
+			<description>Turn the MCP server on (it still turns off after Auto Off After)</description>
+		</command>
+		<command>
+			<name>Stop MCP Server</name>
+			<description>Turn the MCP server off</description>
+		</command>
+	</commands>
+	<events>
+		<event>
+			<id>1</id>
+			<name>MCP Server Started</name>
+			<description>The MCP server was turned on</description>
+		</event>
+		<event>
+			<id>2</id>
+			<name>MCP Server Stopped</name>
+			<description>The MCP server was turned off (by hand, by programming or by the auto-off timer)</description>
+		</event>
+		<event>
+			<id>3</id>
+			<name>MCP Client Blocked</name>
+			<description>An address was blocked for 15 minutes after 5 wrong passwords</description>
+		</event>
+	</events>
+	<config>
+		<script file="driver.lua"/>
+		<documentation file="www/documentation.html"/>
+		<actions>
+			<action>
+				<name>Start MCP Server</name>
+				<command>StartServer</command>
+			</action>
+			<action>
+				<name>Stop MCP Server</name>
+				<command>StopServer</command>
+			</action>
+			<action>
+				<name>Restart Auto-Off Timer</name>
+				<command>ExtendTimer</command>
+			</action>
+			<action>
+				<name>Ask Drivers to Check In</name>
+				<command>Hello</command>
+			</action>
+			<action>
+				<name>Print Status</name>
+				<command>PrintStatus</command>
+			</action>
+			<action>
+				<name>Clear Logs and Reports</name>
+				<command>ClearLogs</command>
+			</action>
+			<action>
+				<name>Forget Drivers</name>
+				<command>ForgetDrivers</command>
+			</action>
+			<action>
+				<name>Check for Updates</name>
+				<command>UpdCheck</command>
+			</action>
+			<action>
+				<name>Install Selected Version</name>
+				<command>UpdInstallSelected</command>
+			</action>
+			<action>
+				<name>Update to Latest Stable</name>
+				<command>UpdInstallStable</command>
+			</action>
+		</actions>
+		<properties>
+			<property>
+				<name>Header MCP</name>
+				<type>LABEL</type>
+				<default>MCP Server (for Claude)</default>
+			</property>
+			<property>
+				<name>MCP Server</name>
+				<type>LIST</type>
+				<items>
+					<item>Off</item>
+					<item>On</item>
+				</items>
+				<default>Off</default>
+			</property>
+			<property>
+				<name>Auto Off After</name>
+				<type>LIST</type>
+				<items>
+					<item>15 minutes</item>
+					<item>30 minutes</item>
+					<item>1 hour</item>
+					<item>2 hours</item>
+					<item>4 hours</item>
+					<item>8 hours</item>
+				</items>
+				<default>1 hour</default>
+			</property>
+			<property>
+				<name>Password</name>
+				<type>STRING</type>
+				<default></default>
+				<password>true</password>
+			</property>
+			<property>
+				<name>Port</name>
+				<type>RANGED_INTEGER</type>
+				<minimum>1025</minimum>
+				<maximum>65535</maximum>
+				<default>8765</default>
+			</property>
+			<property>
+				<name>Allowed Client IPs</name>
+				<type>STRING</type>
+				<default></default>
+			</property>
+			<property>
+				<name>Actions Allowed</name>
+				<type>LIST</type>
+				<items>
+					<item>None</item>
+					<item>Read-only actions</item>
+					<item>All actions</item>
+				</items>
+				<default>Read-only actions</default>
+			</property>
+			<property>
+				<name>Header Status</name>
+				<type>LABEL</type>
+				<default>Status</default>
+			</property>
+			<property>
+				<name>Server Status</name>
+				<type>STRING</type>
+				<default>Off</default>
+				<readonly>true</readonly>
+			</property>
+			<property>
+				<name>Server Address</name>
+				<type>STRING</type>
+				<default></default>
+				<readonly>true</readonly>
+			</property>
+			<property>
+				<name>Turns Off At</name>
+				<type>STRING</type>
+				<default></default>
+				<readonly>true</readonly>
+			</property>
+			<property>
+				<name>Last Client</name>
+				<type>STRING</type>
+				<default></default>
+				<readonly>true</readonly>
+			</property>
+			<property>
+				<name>Connected Drivers</name>
+				<type>STRING</type>
+				<default>None yet</default>
+				<readonly>true</readonly>
+			</property>
+			<property>
+				<name>Header Updates</name>
+				<type>LABEL</type>
+				<default>Updates</default>
+			</property>
+			<property>
+				<name>Current Version</name>
+				<type>STRING</type>
+				<default></default>
+				<readonly>true</readonly>
+			</property>
+			<property>
+				<name>Server Version</name>
+				<type>STRING</type>
+				<default>Not checked yet</default>
+				<readonly>true</readonly>
+			</property>
+			<property>
+				<name>Available Versions</name>
+				<type>LIST</type>
+				<items>
+					<item>(none)</item>
+				</items>
+				<default>(none)</default>
+			</property>
+			<property>
+				<name>Automatic Updates</name>
+				<type>LIST</type>
+				<items>
+					<item>Off</item>
+					<item>On</item>
+				</items>
+				<default>Off</default>
+			</property>
+			<property>
+				<name>Stable Days</name>
+				<type>RANGED_INTEGER</type>
+				<minimum>0</minimum>
+				<maximum>90</maximum>
+				<default>7</default>
+			</property>
+			<property>
+				<name>Update Status</name>
+				<type>STRING</type>
+				<default></default>
+				<readonly>true</readonly>
+			</property>
+			<property>
+				<name>Header Diagnostics</name>
+				<type>LABEL</type>
+				<default>Diagnostics</default>
+			</property>
+			<property>
+				<name>Debug Mode</name>
+				<type>LIST</type>
+				<items>
+					<item>Off</item>
+					<item>On</item>
+				</items>
+				<default>Off</default>
+			</property>
+		</properties>
+	</config>
+</devicedata>

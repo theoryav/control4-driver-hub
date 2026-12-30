@@ -1,0 +1,91 @@
+{
+  "manifest_version": "0.3",
+  "name": "control4-driver-hub",
+  "display_name": "Control4 Driver Hub",
+  "version": "0.1.0",
+  "description": "Lets Claude read Control4 driver logs and reports from the Driver Hub agent on your controller.",
+  "long_description": "Passes messages between Claude and the THEORY Driver Hub agent running on your Control4 controller. The controller does all the work; this extension only forwards requests over your home network using the hub password. Turn the hub's MCP Server on in Composer before using it.",
+  "author": {
+    "name": "THEORY (Steven Stogrin)"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.js"
+      ],
+      "env": {
+        "HUB_URL": "${user_config.hub_url}",
+        "HUB_PASSWORD": "${user_config.hub_password}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "hub_status",
+      "description": "Driver Hub status and reporting drivers"
+    },
+    {
+      "name": "list_drivers",
+      "description": "Drivers reporting to the hub"
+    },
+    {
+      "name": "get_logs",
+      "description": "Recent driver log lines"
+    },
+    {
+      "name": "get_reports",
+      "description": "Latest driver reports"
+    },
+    {
+      "name": "get_state",
+      "description": "Latest driver state snapshot"
+    },
+    {
+      "name": "run_action",
+      "description": "Run an allowed driver action"
+    },
+    {
+      "name": "list_project_devices",
+      "description": "Devices in the Control4 project"
+    },
+    {
+      "name": "get_device_variables",
+      "description": "Variables of a device (read-only)"
+    }
+  ],
+  "keywords": [
+    "control4",
+    "home automation",
+    "drivers"
+  ],
+  "license": "MIT",
+  "user_config": {
+    "hub_url": {
+      "type": "string",
+      "title": "Hub address",
+      "description": "Copy the Server Address property from the Driver Hub agent in Composer, e.g. http://192.168.1.50:8765/mcp",
+      "required": true
+    },
+    "hub_password": {
+      "type": "string",
+      "title": "Hub password",
+      "description": "The Password property you set on the Driver Hub agent",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "compatibility": {
+    "claude_desktop": ">=0.10.0",
+    "platforms": [
+      "win32",
+      "darwin"
+    ],
+    "runtimes": {
+      "node": ">=18.0.0"
+    }
+  },
+  "icon": "icon.png"
+}

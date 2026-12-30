@@ -1,0 +1,35 @@
+{
+  "family": "driver-hub",
+  "releases": [
+    {
+      "version": "0.2.2",
+      "status": "beta",
+      "critical": false,
+      "published": "2026-12-30",
+      "stable_since": null,
+      "notes": "Test release for the updater; no functional changes.",
+      "files": {
+        "driver_hub.c4z": {
+          "version": "0.2.2",
+          "url": "https://raw.githubusercontent.com/theoryav/control4-driver-hub/main/c4z/0.2.2/driver_hub.c4z",
+          "sha256": "336f54af4de124ffe4fe693a648e3463c294e23f5b15997ce6855ed17ecf3a2f"
+        }
+      }
+    },
+    {
+      "version": "0.2.1",
+      "status": "beta",
+      "critical": false,
+      "published": "2026-12-30",
+      "stable_since": null,
+      "notes": "Update source set to this repository.",
+      "files": {
+        "driver_hub.c4z": {
+          "version": "0.2.1",
+          "url": "https://raw.githubusercontent.com/theoryav/control4-driver-hub/main/c4z/0.2.1/driver_hub.c4z",
+          "sha256": "4771d21421c2438ace66b8464e02e9d1838378a4831f028cf8fa21ffb6e76846"
+        }
+      }
+    }
+  ]
+}
