@@ -325,7 +325,7 @@ hub.C4.url = function()
   function t:OnDone(f) self.done = f; return self end
   function t:Get(u)
     if u == MURL then
-      self.done(self, { { code = 200, body = '{"releases":[{"version":"9.0.0","status":"beta","notes":"test","files":{"driver_hub.c4z":{"version":"9.0.0","url":"https://x/hub.c4z","sha256":"fakehash"}}}]}' } }, 0)
+      self.done(self, { { code = 200, body = '{"releases":[{"version":"9999.0.0","status":"beta","notes":"test","files":{"driver_hub.c4z":{"version":"9999.0.0","url":"https://x/hub.c4z","sha256":"fakehash"}}}]}' } }, 0)
     elseif u == 'https://x/hub.c4z' then self.done(self, { { code = 200, body = hubBody } }, 0)
     else self.done(self, {}, 6, 'nope') end
     return self
@@ -366,12 +366,12 @@ local acts = {}
 code, r = rpc('tools/call', { name = 'list_drivers', arguments = {} })
 check(r.result.content[1].text:find('update_install') and r.result.content[1].text:find('update_check'), 'hub lists update actions')
 code, r = rpc('tools/call', { name = 'run_action', arguments = { driver = '100', action = 'update_check' } })
-check(code == 200 and r.result.content[1].text:find('9.0.0 %(beta%)'), 'update_check returns newer versions')
-code, r = rpc('tools/call', { name = 'run_action', arguments = { driver = '100', action = 'update_install', args = { version = '9.0.0' } } })
+check(code == 200 and r.result.content[1].text:find('9999.0.0 %(beta%)'), 'update_check returns newer versions')
+code, r = rpc('tools/call', { name = 'run_action', arguments = { driver = '100', action = 'update_install', args = { version = '9999.0.0' } } })
 check(r.result.isError and r.result.content[1].text:find('Read%-only plus updates'), 'install blocked under Read-only actions')
 check(#soap == 0, 'nothing installed')
 P2['Actions Allowed'] = 'Read-only plus updates'
-code, r = rpc('tools/call', { name = 'run_action', arguments = { driver = '100', action = 'update_install', args = { version = '9.0.0' } } })
+code, r = rpc('tools/call', { name = 'run_action', arguments = { driver = '100', action = 'update_install', args = { version = '9999.0.0' } } })
 check(store['driver_hub.c4z'] == hubBody and #soap == 1, 'install allowed under Read-only plus updates')
 local resume = hub2.PersistData.HubResume or ''
 check(resume:find('|2026.12.30.1$'), 'resume note saved before own update: ' .. resume)
@@ -385,7 +385,7 @@ hub3.PersistData = hub2.PersistData
 hub3.DRIVER_VERSION_OVERRIDE = true
 for k, v in pairs(P2) do hub3.Properties[k] = v end
 -- pretend the new build is a different version
-local src = io.open(BASE .. '/hub/driver.lua'):read('*a'):gsub("DRIVER_VERSION = '2026.12.30.1'", "DRIVER_VERSION = '9.0.0'")
+local src = io.open(BASE .. '/hub/driver.lua'):read('*a'):gsub("DRIVER_VERSION = '2026.12.30.1'", "DRIVER_VERSION = '9999.0.0'")
 local f3 = assert(loadstring(src)); setfenv(f3, hub3); f3()
 hub3.C4.CreateServer = hub.C4.CreateServer
 hub3.OnDriverInit(); hub3.OnDriverLateInit()
