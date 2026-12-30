@@ -2,6 +2,21 @@
   "family": "driver-hub",
   "releases": [
     {
+      "version": "2026.12.30.1",
+      "status": "beta",
+      "critical": false,
+      "published": "2026-12-30",
+      "stable_since": null,
+      "notes": "Date-based versions from now on; new read-only get_driver_versions tool.",
+      "files": {
+        "driver_hub.c4z": {
+          "version": "2026.12.30.1",
+          "url": "https://raw.githubusercontent.com/theoryav/control4-driver-hub/main/c4z/2026.12.30.1/driver_hub.c4z",
+          "sha256": "704c514387e3448059ca5cdafd3d8a3783530fe2b67b2d74b18dcad3d3015fbe"
+        }
+      }
+    },
+    {
       "version": "0.2.5",
       "status": "beta",
       "critical": false,

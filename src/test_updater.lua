@@ -140,6 +140,19 @@ check(e and why == 'critical', 'stable + critical flag skips wait')
 local m4 = { releases = { rel('1.1.3', 'beta', nil, { critical = true }) } }
 check(U.AutoCandidate(U.EntriesFor(m4, 'test.c4z'), '1.0.0', 0, clock) == nil, 'critical flag on beta ignored')
 
+print('Date-based versions')
+check(U.CompareVersions('2026.12.30.1', '0.2.5') == 1, 'date version newer than 0.2.5')
+check(U.CompareVersions('2026.12.30.1', '1.18.0') == 1, 'date version newer than 1.18.0')
+check(U.CompareVersions('2026.12.30.2', '2026.12.30.1') == 1, 'second build same day newer')
+check(U.CompareVersions('2026.12.30.10', '2026.12.30.9') == 1, 'build 10 newer than build 9')
+check(U.CompareVersions('2026.12.31.1', '2026.12.30.12') == 1, 'next day newer than build 12')
+check(U.CompareVersions('2027.1.2.1', '2026.12.31.3') == 1, 'new year newer')
+check(U.CompareVersions('2026.12.30.01', '2026.12.30.1') == 0, 'leading zero same')
+local dm = { releases = { rel('2026.12.30.10', 'beta'), rel('2026.12.30.9', 'beta'), rel('0.2.5', 'beta') } }
+local de = U.EntriesFor(dm, 'test.c4z')
+check(de[1].version == '2026.12.30.10' and de[2].version == '2026.12.30.9' and de[3].version == '0.2.5', 'sort order with N >= 10')
+check(#U.NewerThan(de, '0.2.5') == 2, 'both date builds offered over 0.2.5')
+
 print('Setup and check (no source)')
 U.Setup({ repo = 'OWNER/x', version = '1.0.0' })
 check(env.Properties['Current Version'] == '1.0.0', 'Current Version set')

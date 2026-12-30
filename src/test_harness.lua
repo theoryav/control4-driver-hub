@@ -65,6 +65,10 @@ local function makeC4(id, file, env)
   function C4:GetProjectItems()
     return '<systemitems><item><id>1</id><name>Home</name><type>2</type><subitems><item><id>9</id><name>Den</name><type>8</type><subitems><item><id>201</id><name>Example Thermostat</name><type>6</type><created_datetime>x</created_datetime><itemdata><config_data_file>example_thermostat.c4z</config_data_file></itemdata><c4i>example_thermostat.c4z</c4i><subitems><item><id>202</id><name>Den Thermostat</name><type>7</type><itemdata><config_data_file>thermostatV2.c4i</config_data_file></itemdata><c4i>thermostatV2.c4i</c4i></item></subitems></item><item><id>300</id><name>Lamp</name><type>7</type><c4i>light_v2.c4i</c4i></item></subitems></item></subitems></item></systemitems>'
   end
+  function C4:GetDriverConfigInfoById(d, tag)
+    if tostring(d) == '201' then return ({ version = '2024051501', modified = '05/15/2024', manufacturer = 'Example Co' })[tag] end
+    return nil
+  end
   function C4:GetDeviceVariables(d)
     return { ['1000'] = { name = 'TEMPERATURE', value = '21.5' }, ['1001'] = { name = 'ACCESS_TOKEN', value = 'abc123secret' } }
   end
@@ -207,7 +211,7 @@ check(r.error and r.error.code == -32022, 'unsupported version error')
 
 print('tools/list')
 code, r, _, raw = rpc('tools/list', {})
-check(#r.result.tools == 8, '8 tools')
+check(#r.result.tools == 9, '9 tools (list)')
 check(raw:find('"properties":{}', 1, true) ~= nil, 'empty properties encode as {}')
 
 -- logs from driver (capture on)
@@ -269,6 +273,11 @@ code, r = rpc('tools/call', { name = 'nope', arguments = {} })
 check(r.error and r.error.code == -32602, 'unknown tool error')
 code, r = rpc('bogus/method', {})
 check(r.error and r.error.code == -32601, 'unknown method')
+
+code, r = rpc('tools/call', { name = 'get_driver_versions', arguments = { contains = 'example' } })
+check(r.result.content[1].text:find('201\tExample Thermostat\texample_thermostat.c4z\tDen\t2024051501'), 'driver versions read')
+code, r = rpc('tools/list', {})
+check(#r.result.tools == 9, '9 tools')
 
 print('pipelined requests on one connection')
 H = H + 1; h = H
@@ -365,7 +374,7 @@ P2['Actions Allowed'] = 'Read-only plus updates'
 code, r = rpc('tools/call', { name = 'run_action', arguments = { driver = '100', action = 'update_install', args = { version = '9.0.0' } } })
 check(store['driver_hub.c4z'] == hubBody and #soap == 1, 'install allowed under Read-only plus updates')
 local resume = hub2.PersistData.HubResume or ''
-check(resume:find('|0.2.5$'), 'resume note saved before own update: ' .. resume)
+check(resume:find('|2026.12.30.1$'), 'resume note saved before own update: ' .. resume)
 code, r = rpc('tools/call', { name = 'run_action', arguments = { driver = 'Test', action = 'reboot' } })
 check(r.result.isError, 'non-update changing action still blocked')
 
@@ -376,7 +385,7 @@ hub3.PersistData = hub2.PersistData
 hub3.DRIVER_VERSION_OVERRIDE = true
 for k, v in pairs(P2) do hub3.Properties[k] = v end
 -- pretend the new build is a different version
-local src = io.open(BASE .. '/hub/driver.lua'):read('*a'):gsub("DRIVER_VERSION = '0.2.5'", "DRIVER_VERSION = '9.0.0'")
+local src = io.open(BASE .. '/hub/driver.lua'):read('*a'):gsub("DRIVER_VERSION = '2026.12.30.1'", "DRIVER_VERSION = '9.0.0'")
 local f3 = assert(loadstring(src)); setfenv(f3, hub3); f3()
 hub3.C4.CreateServer = hub.C4.CreateServer
 hub3.OnDriverInit(); hub3.OnDriverLateInit()

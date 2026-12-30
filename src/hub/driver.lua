@@ -25,7 +25,7 @@
 ]]
 
 DRIVER_NAME    = 'Driver Hub'
-DRIVER_VERSION = '0.2.5'
+DRIVER_VERSION = '2026.12.30.1'
 HUB_C4Z        = 'driver_hub.c4z'
 UPDATE_REPO    = 'theoryav/control4-driver-hub'
 
@@ -840,6 +840,12 @@ local TOOLS = {
     description = 'Devices in the Control4 project (id, name, type and driver file) so you can find a device id. Read-only.',
     inputSchema = schema({ contains = { type = 'string', description = 'Only items whose name or driver file contains this text' } }),
     annotations = { readOnlyHint = true } },
+  { name = 'get_driver_versions', title = 'Get driver versions',
+    description = 'Version and dates from driver.xml of installed drivers (read-only). Filter by name, driver file or room; or give device_id.',
+    inputSchema = schema({
+      contains = { type = 'string', description = 'Only drivers whose name, driver file or room contains this text' },
+      device_id = { type = 'integer', description = 'One device id' },
+    }), annotations = { readOnlyHint = true } },
   { name = 'get_device_variables', title = 'Get device variables',
     description = 'Read the Control4 variables of any device or proxy by id (read-only; secret-looking values are masked).',
     inputSchema = schema({ device_id = { type = 'integer', description = 'Device or proxy id' } }, { 'device_id' }),
@@ -1008,6 +1014,39 @@ local function projectDevices(args)
   return 'id\tname\tkind\tdriver\troom\tparent\n' .. table.concat(rows, '\n')
 end
 
+local function driverVersions(args)
+  local function info(id, tag)
+    local v = nil
+    pcall(function() v = C4:GetDriverConfigInfoById(tonumber(id), tag) end)
+    if type(v) ~= 'string' and type(v) ~= 'number' then return '' end
+    return tostring(v)
+  end
+  if not C4.GetDriverConfigInfoById then return nil, 'This controller OS is older than 4.2 and cannot read other drivers\' versions.' end
+  local rows = {}
+  local function add(id, name, file, room)
+    rows[#rows + 1] = table.concat({ tostring(id), name or '', file or '', room or '', info(id, 'version'),
+      info(id, 'modified'), info(id, 'created'), info(id, 'manufacturer'), info(id, 'creator') }, '\t')
+  end
+  if args.device_id then
+    add(args.device_id, deviceName(args.device_id), '', '')
+  else
+    local xml = ''
+    pcall(function() xml = C4:GetProjectItems() or '' end)
+    local want = args.contains and tostring(args.contains):lower() or nil
+    for _, it in ipairs(ParseProjectItems(xml)) do
+      if it.type == '6' then
+        local room, p = '', it.parent
+        while p do if p.type == '8' then room = p.name or ''; break end; p = p.parent end
+        local hay = (tostring(it.name) .. ' ' .. it.c4i .. ' ' .. room):lower()
+        if not want or hay:find(want, 1, true) then add(it.id, it.name, it.c4i, room) end
+      end
+      if #rows >= 200 then break end
+    end
+  end
+  if #rows == 0 then return 'No matching drivers.' end
+  return 'id\tname\tdriver\troom\tversion\tmodified\tcreated\tmanufacturer\tcreator\n' .. table.concat(rows, '\n')
+end
+
 local function deviceVariables(args)
   local id = tonumber(args.device_id)
   if not id then return nil, 'device_id is required' end
@@ -1120,6 +1159,10 @@ local function callTool(name, args, handle, rpcId)
   end
   if name == 'run_action' then return runAction(args, handle, rpcId) end
   if name == 'list_project_devices' then return toolText(projectDevices(args)) end
+  if name == 'get_driver_versions' then
+    local text, err = driverVersions(args)
+    return toolText(text or err, text == nil)
+  end
   if name == 'get_device_variables' then
     local text, err = deviceVariables(args)
     return toolText(text or err, text == nil)

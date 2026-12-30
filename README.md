@@ -41,4 +41,4 @@ Automatic updates only ever install `stable`/`critical` releases; the wait is co
 cd src/hub && cp ../addon/theory_updater.lua . && zip -X -r driver_hub.c4z driver.xml driver.lua theory_updater.lua www && rm theory_updater.lua
 ```
 
-Bump `DRIVER_VERSION` in driver.lua and `<version>` in driver.xml for every build.
+Versions are dates: `DRIVER_VERSION = 'YYYY.MM.DD.N'` in driver.lua (N = build number that day, from 1) and `<version>YYYYMMDDNN</version>` in driver.xml, e.g. 2026.12.30.1 and 2026123001. Bump both for every build.
