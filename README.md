@@ -12,6 +12,14 @@ A Control4 agent driver by THEORY that:
 
 Full documentation is in the driver's Documentation tab ([`src/hub/www/documentation.html`](src/hub/www/documentation.html)).
 
+## Graphics
+
+### Icons
+
+![Composer and Navigator icons used by these drivers](docs/icons.png)
+
+Built from the published `.c4z` files with `python3 tools/icon_sheet.py`. Run it again after changing any icon.
+
 ## Tested equipment
 
 Confirmed working on real hardware.
