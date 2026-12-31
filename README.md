@@ -35,6 +35,8 @@ python3 tools/releases.py status --manifest releases.json --release 0.2.2 --stat
 
 Automatic updates only ever install `stable`/`critical` releases; the wait is counted from `stable_since`.
 
+Each driver's Current Version shows the installed release's status, e.g. `2026.12.30.2 (beta)`. It is read from `releases.json` at every update check, so changing a status here (beta to stable, or withdrawn) shows up in installed drivers without a rebuild.
+
 ## Building a driver
 
 ```

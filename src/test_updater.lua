@@ -58,6 +58,9 @@ function C4:FileRead(h, n) local hd = handles[h]; local d = hd.buf:sub(hd.pos + 
 function C4:FileWrite(h, n, d) local hd = handles[h]; hd.buf = hd.buf:sub(1, hd.pos) .. d .. hd.buf:sub(hd.pos + #d + 1); hd.pos = hd.pos + #d; fs[hd.name] = hd.buf; return #d end
 function C4:FileClose(h) handles[h] = nil end
 function C4:FileDelete(n) fs[n] = nil end
+local persist = {}
+function C4:PersistGetValue(k) return persist[k] end
+function C4:PersistSetValue(k, v) persist[k] = v end
 function C4:CreateTCPClient()
   local c = {}
   function c:OnConnect(f) self.onc = f; return self end
@@ -177,6 +180,37 @@ U.Check(true)
 check(env.Properties['Server Version'] == '1.1.0', 'Server Version = latest stable 1.1.0')
 check(env.PROPLIST == '1.5.0 (nightly),1.3.0 (beta),1.2.0 (release candidate),1.1.0 (stable),1.0.5 (stable)', 'dropdown: ' .. tostring(env.PROPLIST))
 check(env.Properties['Update Status']:find('Stable 1.1.0 available'), 'status says stable available')
+
+print('Installed version status in Current Version')
+check(env.Properties['Current Version'] == '1.0.0 (stable)', 'Current Version shows status: ' .. tostring(env.Properties['Current Version']))
+check(U.InstalledStatus(manifest, 'test.c4z', '1.4.0') == 'withdrawn', 'withdrawn status found for installed version')
+check(U.InstalledStatus(manifest, 'test.c4z', '1.2.0') == 'release candidate', 'rc label for installed version')
+check(U.InstalledStatus(manifest, 'test.c4z', '7.7.7') == nil, 'unknown build -> no status')
+-- a beta that is later marked stable, read at the next check
+U.Setup({ repo = 'theory/test', version = '1.3.0' })
+check(env.Properties['Current Version'] == '1.3.0', 'number only before the first check (no saved status for 1.3.0)')
+U.Check(true)
+check(env.Properties['Current Version'] == '1.3.0 (beta)', 'beta shown after check')
+check(#U.NewerThan(U.entries, '1.3.0') == 1, 'comparisons use the bare version (1.5.0 newer only)')
+check(U.StatusText():find('Current Version: 1.3.0 (beta)', 1, true), 'hub status text shows the status')
+-- restart: last known status comes back before any check
+U.Setup({ repo = 'theory/test', version = '1.3.0' })
+check(env.Properties['Current Version'] == '1.3.0 (beta)', 'saved status shown after restart')
+manifest.releases[5].status = 'stable'; manifest.releases[5].stable_since = '2027-02-01'
+urls[MURL] = { body = encode(manifest) }
+U.Check(true)
+check(env.Properties['Current Version'] == '1.3.0 (stable)', 'promoted to stable -> shows stable')
+manifest.releases[5].status = 'withdrawn'
+urls[MURL] = { body = encode(manifest) }
+U.Check(true)
+check(env.Properties['Current Version'] == '1.3.0 (withdrawn)', 'withdrawn -> shows withdrawn')
+-- a different version after an update must not reuse the old saved status
+U.Setup({ repo = 'theory/test', version = '1.5.0' })
+check(env.Properties['Current Version'] == '1.5.0', 'saved status of another version not reused')
+manifest.releases[5].status = 'beta'; manifest.releases[5].stable_since = nil
+urls[MURL] = { body = encode(manifest) }
+U.Setup({ repo = 'theory/test', version = '1.0.0' })
+U.Check(true)
 
 print('Install selected (beta, no wait)')
 env.Properties['Available Versions'] = '1.3.0 (beta)'

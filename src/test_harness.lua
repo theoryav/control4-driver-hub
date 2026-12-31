@@ -374,7 +374,7 @@ P2['Actions Allowed'] = 'Read-only plus updates'
 code, r = rpc('tools/call', { name = 'run_action', arguments = { driver = '100', action = 'update_install', args = { version = '9999.0.0' } } })
 check(store['driver_hub.c4z'] == hubBody and #soap == 1, 'install allowed under Read-only plus updates')
 local resume = hub2.PersistData.HubResume or ''
-check(resume:find('|2026.12.30.1$'), 'resume note saved before own update: ' .. resume)
+check(resume:find('|' .. hub2.DRIVER_VERSION:gsub('%.', '%%.') .. '$'), 'resume note saved before own update: ' .. resume)
 code, r = rpc('tools/call', { name = 'run_action', arguments = { driver = 'Test', action = 'reboot' } })
 check(r.result.isError, 'non-update changing action still blocked')
 
@@ -385,7 +385,7 @@ hub3.PersistData = hub2.PersistData
 hub3.DRIVER_VERSION_OVERRIDE = true
 for k, v in pairs(P2) do hub3.Properties[k] = v end
 -- pretend the new build is a different version
-local src = io.open(BASE .. '/hub/driver.lua'):read('*a'):gsub("DRIVER_VERSION = '2026.12.30.1'", "DRIVER_VERSION = '9999.0.0'")
+local src = io.open(BASE .. '/hub/driver.lua'):read('*a'):gsub("DRIVER_VERSION = '[%d%.]+'", "DRIVER_VERSION = '9999.0.0'", 1)
 local f3 = assert(loadstring(src)); setfenv(f3, hub3); f3()
 hub3.C4.CreateServer = hub.C4.CreateServer
 hub3.OnDriverInit(); hub3.OnDriverLateInit()
