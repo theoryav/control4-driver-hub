@@ -2,6 +2,21 @@
   "family": "driver-hub",
   "releases": [
     {
+      "version": "2026.12.31.1",
+      "status": "beta",
+      "critical": false,
+      "published": "2026-12-31",
+      "stable_since": null,
+      "notes": "Composer icons at the right sizes (16 px small, 32 px large). No other changes.",
+      "files": {
+        "driver_hub.c4z": {
+          "version": "2026.12.31.1",
+          "url": "https://raw.githubusercontent.com/theoryav/control4-driver-hub/main/c4z/2026.12.31.1/driver_hub.c4z",
+          "sha256": "876d378818efbb89dd42704f7d0a1b60684d8f77b30c5b3ab48547da172706c9"
+        }
+      }
+    },
+    {
       "version": "2026.12.30.2",
       "status": "beta",
       "critical": false,
