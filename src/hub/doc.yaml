@@ -73,7 +73,8 @@ updates_extra: <p>Installing writes the .c4z into the controller's driver store 
 technical: |
   <p>HTTP/1.1 on the controller, <code>POST /mcp</code>, JSON-RPC 2.0 with plain JSON responses (no SSE). Header <code>Authorization: Bearer &lt;password&gt;</code>. Answers MCP protocol versions 2024-11-05 to 2025-11-25 (initialize handshake) and 2026-07-28 (stateless, server/discover). <code>GET /health</code> answers <code>ok</code> without a password.</p>
 history:
-- '2027.01.01.1: Auto Off After, Port, Allowed Client IPs, Actions Allowed, Server Address, Turns Off At and Last Client are hidden while MCP Server is Off and come back when it is turned On. Password stays visible, because the server needs it before it can start. Updater 1.3.0: Stable Days is hidden while Automatic Updates is Off.'
+- '2027.01.01.2: MCP server settings (Auto Off After, Port, Allowed Client IPs, Actions Allowed, Server Address, Turns Off At, Last Client) stay visible while MCP Server is Off, because they can be needed for setup. Updater 1.3.0: Stable Days is hidden while Automatic Updates is Off.'
+- '2027.01.01.1: Withdrawn, replaced by 2027.01.01.2: hid the MCP server settings while MCP Server was Off. Updater 1.3.0: Stable Days is hidden while Automatic Updates is Off.'
 - '2026.12.31.2: Documentation rewritten in the shared layout: every property, action, command, event, variable and connection is listed and explained. Nothing else changed.'
 - '2026.12.31.1: Composer icons at the sizes Composer expects (16 px small, 32 px large).'
 - '2026.12.30.2: Current Version also shows the installed release''s status from GitHub, e.g. "2026.12.30.2 (beta)"; it follows status changes (beta to stable, withdrawn) at each update check.'
@@ -86,11 +87,3 @@ history:
 - '0.2.0: (xml 3, 2026-12-30): GitHub updater (Current/Server Version, version dropdown, automatic stable updates). Driver Version property replaced by Current Version.'
 - '0.1.1: (xml 2, 2026-12-30): project device list now includes proxies, agents and rooms.'
 - '0.1.0: (xml 1, 2026-12-30): first test version, MCP server half only.'
-shown_when:
-  Auto Off After: <b>MCP Server</b> is On
-  Port: <b>MCP Server</b> is On
-  Allowed Client IPs: <b>MCP Server</b> is On
-  Actions Allowed: <b>MCP Server</b> is On
-  Server Address: <b>MCP Server</b> is On
-  Turns Off At: <b>MCP Server</b> is On
-  Last Client: <b>MCP Server</b> is On

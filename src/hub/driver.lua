@@ -25,7 +25,7 @@
 ]]
 
 DRIVER_NAME    = 'Driver Hub'
-DRIVER_VERSION = '2027.01.01.1'
+DRIVER_VERSION = '2027.01.01.2'
 HUB_C4Z        = 'driver_hub.c4z'
 UPDATE_REPO    = 'theoryav/control4-driver-hub'
 
@@ -78,15 +78,14 @@ local function setProp(name, value)
   if name == 'MCP Server' and ShowHide then ShowHide() end
 end
 
--- Settings and status lines that only matter while the MCP server is on are
--- hidden while it is off (Password stays: the server needs it before it can
--- start). Runs at start-up, because Composer shows every property again after
--- an update or a restart, and whenever MCP Server changes.
+-- Server settings always stay visible, including while the server is off,
+-- because they can be needed for setup (the MCP server is the
+-- exception to hiding unused settings). Shown again at start-up in case an
+-- earlier build hid them.
 ShowHide = function()
-  local on = prop('MCP Server') == 'On'
   for _, n in ipairs({ 'Auto Off After', 'Port', 'Allowed Client IPs', 'Actions Allowed',
       'Server Address', 'Turns Off At', 'Last Client' }) do
-    pcall(function() C4:SetPropertyAttribs(n, on and 0 or 1) end)
+    pcall(function() C4:SetPropertyAttribs(n, 0) end)
   end
 end
 

@@ -138,8 +138,8 @@ print('Server refuses to start without password')
 P['MCP Server'] = 'On'; hub.OnPropertyChanged('MCP Server')
 check(not hub.S.server.on and P['Server Status']:find('Password'), 'not started: ' .. tostring(P['Server Status']))
 check(P['MCP Server'] == 'Off', 'property reset to Off')
-check(hub.__hidden['Port'] and hub.__hidden['Actions Allowed'] and hub.__hidden['Server Address'] and not hub.__hidden['Password'],
-  'server settings hidden while off, Password stays')
+check(not hub.__hidden['Port'] and not hub.__hidden['Actions Allowed'] and not hub.__hidden['Server Address'] and not hub.__hidden['Password'],
+  'server settings stay visible while off')
 check(hub.__hidden['Stable Days'], 'Stable Days hidden while Automatic Updates is Off')
 
 print('Start with password')

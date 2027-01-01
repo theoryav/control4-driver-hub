@@ -2,8 +2,23 @@
   "family": "driver-hub",
   "releases": [
     {
-      "version": "2027.01.01.1",
+      "version": "2027.01.01.2",
       "status": "beta",
+      "critical": false,
+      "published": "2027-01-01",
+      "stable_since": null,
+      "notes": "MCP server settings (Auto Off After, Port, Allowed Client IPs, Actions Allowed and the status lines) stay visible while MCP Server is Off, because they can be needed for setup. Updater 1.3.0 hides Stable Days while Automatic Updates is Off.",
+      "files": {
+        "driver_hub.c4z": {
+          "version": "2027.01.01.2",
+          "url": "https://raw.githubusercontent.com/theoryav/control4-driver-hub/main/c4z/2027.01.01.2/driver_hub.c4z",
+          "sha256": "c0b9a9d9cfdbf87b65ddd5a790fbd88e786c02b5495810a19c4bada221bc6dbd"
+        }
+      }
+    },
+    {
+      "version": "2027.01.01.1",
+      "status": "withdrawn",
       "critical": false,
       "published": "2027-01-01",
       "stable_since": null,
