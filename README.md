@@ -2,7 +2,11 @@
 
 ## Purpose
 
-Driver Hub was created to make building and troubleshooting Control4 drivers faster. It lets an AI assistant such as Claude connect directly to the controller, read what a driver is doing, and help fix it, without copying logs and settings out of Composer by hand. It also keeps THEORY drivers up to date from GitHub.
+Driver Hub was created to speed up building and troubleshooting Control4 drivers by closing the loop between debugging, changing the code and deploying it. A desktop computer inside the Control4 network connects Claude to the controller, so debug data from the drivers goes straight to Claude. Claude finds the problem and changes the driver code, and the new build is installed on the controller through the hub. Claude then reads the results from the running driver, and the loop starts again. There is no copying logs out of Composer and no manual driver update for each change.
+
+Deploying works by installing a complete new build (.c4z) that has been published to the driver's GitHub release list (releases.json); its SHA-256 is checked first, and bindings and programming are kept, as with Composer's Update Driver. The hub does not patch code in a running driver. To use the whole loop with your own driver, it needs the hub_reporter.lua add-on (debug data to Claude) and the theory_updater.lua add-on with a GitHub repo that holds its releases (deployment), and the hub's Actions Allowed must be Read-only plus updates (or All actions).
+
+It also keeps THEORY drivers up to date from GitHub. The steps of the loop are in the [setup guide](docs/CLAUDE_SETUP.md#what-it-is-for).
 
 ## What it does
 

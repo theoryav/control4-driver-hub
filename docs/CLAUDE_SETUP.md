@@ -4,11 +4,23 @@ This guide is for anyone who wants to try the Driver Hub on their own Control4 s
 
 ## What it is for
 
-Driver Hub was created to make building and troubleshooting Control4 drivers faster. It lets an AI assistant such as Claude connect directly to the controller, read what a driver is doing, and help fix it, without copying logs and settings out of Composer by hand. It also keeps THEORY drivers up to date from GitHub.
+Driver Hub was created to speed up building and troubleshooting Control4 drivers by closing the loop between debugging, changing the code and deploying it. A desktop computer inside the Control4 network connects Claude to the controller, so debug data from the drivers goes straight to Claude. Claude finds the problem and changes the driver code, and the new build is installed on the controller through the hub. Claude then reads the results from the running driver, and the loop starts again. There is no copying logs out of Composer and no manual driver update for each change.
+
+```
+  1. Debug    driver logs, reports and state  ->  hub  ->  Claude
+  2. Modify   Claude finds the cause and changes the driver code
+  3. Build    new .c4z published to the driver's GitHub releases
+  4. Deploy   Claude runs update_install  ->  hub installs the build on the controller
+  5. Verify   Claude reads the running driver again  ->  back to 1
+```
+
+Deploying works by installing a complete new build (.c4z) that has been published to the driver's GitHub release list (releases.json); its SHA-256 is checked first, and bindings and programming are kept, as with Composer's Update Driver. The hub does not patch code in a running driver. To use the whole loop with your own driver, it needs the hub_reporter.lua add-on (debug data to Claude) and the theory_updater.lua add-on with a GitHub repo that holds its releases (deployment), and the hub's Actions Allowed must be Read-only plus updates (or All actions).
+
+It also keeps THEORY drivers up to date from GitHub.
 
 Troubleshooting a Control4 driver usually means a lot of copying and pasting: turn on Debug Mode, copy the Lua output window, paste it into a chat, describe the property values, run a report action, paste that too, and repeat after every change.
 
-The Driver Hub removes that loop. It is an agent driver that runs a small [MCP](https://modelcontextprotocol.io) server on the controller. With it on, an AI assistant such as Claude can read the information directly while you work on a driver:
+The Driver Hub removes that copying. It is an agent driver that runs a small [MCP](https://modelcontextprotocol.io) server on the controller. With it on, an AI assistant such as Claude can read the information directly while you work on a driver:
 
 - **Logs**: log lines your driver sends (and, if you choose, its `print()` output), collected while the server is on.
 - **Reports**: the text of report actions, such as a status or diagnostics dump.
