@@ -5,10 +5,12 @@ A Control4 agent driver by THEORY that:
 - **Runs an MCP server on the controller** (off by default, password protected, home network only, auto-off timer) so an AI assistant such as Claude can read driver logs, reports and state, and run actions the drivers allow.
 - **Updates THEORY drivers from GitHub**: shows Current Version and Server Version (latest stable), offers any newer version in a dropdown, and can install stable releases automatically after a waiting period (critical releases right away).
 
+**New here? Read [Connecting Claude to the Driver Hub](docs/CLAUDE_SETUP.md)**: what the hub is for (an assistant reading driver logs, reports and state straight from the controller while you troubleshoot or develop a driver, instead of copying from Composer), step-by-step setup, a worked example, adding your own driver, safety settings and connection problems.
+
 ## Install
 
 1. Download the latest `driver_hub.c4z` from [`c4z/`](c4z/) and add **Driver Hub** under **Agents** in Composer Pro (OS 3.3 or later).
-2. For Claude access, install [`extension/control4_driver_hub.mcpb`](extension/) in Claude Desktop (Settings > Extensions > Advanced settings > Install Extension) and enter the hub's Server Address and Password.
+2. For Claude access, install [`extension/control4_driver_hub.mcpb`](extension/) in Claude Desktop (Settings > Extensions > Advanced settings > Install Extension) and enter the hub's Server Address and Password. Full steps: [docs/CLAUDE_SETUP.md](docs/CLAUDE_SETUP.md).
 
 Full documentation is in the driver's Documentation tab ([`src/hub/www/documentation.html`](src/hub/www/documentation.html)).
 
@@ -21,6 +23,7 @@ Full documentation is in the driver's Documentation tab ([`src/hub/www/documenta
 | `src/hub/` | Driver Hub source (driver.lua, driver.xml, www) |
 | `src/addon/hub_reporter.lua` | Add-on any THEORY driver includes to report to the hub |
 | `src/addon/theory_updater.lua` | Add-on any THEORY driver includes to update itself; `updater_driver_xml_snippet.xml` has the properties and actions it needs |
+| `docs/CLAUDE_SETUP.md` | Guide: connecting Claude to the hub, examples, adding the add-on to your driver |
 | `src/pc-extension/` | Claude Desktop extension source (no dependencies) |
 | `src/test_*.lua` | Lua 5.1 test suites (`cd src && lua5.1 test_harness.lua && lua5.1 test_updater.lua`) |
 | `tools/releases.py` | Adds releases to `releases.json` and changes their status |
