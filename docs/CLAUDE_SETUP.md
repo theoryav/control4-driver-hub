@@ -4,6 +4,8 @@ This guide is for anyone who wants to try the Driver Hub on their own Control4 s
 
 ## What it is for
 
+Driver Hub was created to make building and troubleshooting Control4 drivers faster. It lets an AI assistant such as Claude connect directly to the controller, read what a driver is doing, and help fix it, without copying logs and settings out of Composer by hand. It also keeps THEORY drivers up to date from GitHub.
+
 Troubleshooting a Control4 driver usually means a lot of copying and pasting: turn on Debug Mode, copy the Lua output window, paste it into a chat, describe the property values, run a report action, paste that too, and repeat after every change.
 
 The Driver Hub removes that loop. It is an agent driver that runs a small [MCP](https://modelcontextprotocol.io) server on the controller. With it on, an AI assistant such as Claude can read the information directly while you work on a driver:

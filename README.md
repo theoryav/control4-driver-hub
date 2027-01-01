@@ -1,5 +1,11 @@
 # Control4 Driver Hub
 
+## Purpose
+
+Driver Hub was created to make building and troubleshooting Control4 drivers faster. It lets an AI assistant such as Claude connect directly to the controller, read what a driver is doing, and help fix it, without copying logs and settings out of Composer by hand. It also keeps THEORY drivers up to date from GitHub.
+
+## What it does
+
 A Control4 agent driver by THEORY that:
 
 - **Runs an MCP server on the controller** (off by default, password protected, home network only, auto-off timer) so an AI assistant such as Claude can read driver logs, reports and state, and run actions the drivers allow.

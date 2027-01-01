@@ -1,4 +1,4 @@
-summary: <p>THEORY drivers report their logs, reports and state to this agent. While its <b>MCP Server</b> is on, Claude can read them and run actions the drivers allow, without copying and pasting from Composer.</p>
+summary: <p><b>Purpose:</b> Driver Hub was created to make building and troubleshooting Control4 drivers faster. It lets an AI assistant such as Claude connect directly to the controller, read what a driver is doing, and help fix it, without copying logs and settings out of Composer by hand. It also keeps THEORY drivers up to date from GitHub.</p><p>THEORY drivers report their logs, reports and state to this agent. While its <b>MCP Server</b> is on, Claude can read them and run actions the drivers allow, without copying and pasting from Composer.</p>
 setup: |
   <ol>
   <li>Add <b>Driver Hub</b> under <b>Agents</b> in Composer Pro.</li>
