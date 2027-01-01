@@ -29,6 +29,8 @@ local function makeC4(id, file, env)
   function C4:GetDriverFileName() return file end
   function C4:GetDeviceDisplayName(d) return envs[d] and envs[d].__name or ('Dev' .. tostring(d)) end
   function C4:UpdateProperty(n, v) env.Properties[n] = v end
+  env.__hidden = {}
+  function C4:SetPropertyAttribs(n, a) env.__hidden[n] = (a == 1) or nil end
   function C4:FireEvent(e) env.__events[#env.__events + 1] = e end
   function C4:SetTimer(ms, fn, rep)
     tid = tid + 1
@@ -136,11 +138,15 @@ print('Server refuses to start without password')
 P['MCP Server'] = 'On'; hub.OnPropertyChanged('MCP Server')
 check(not hub.S.server.on and P['Server Status']:find('Password'), 'not started: ' .. tostring(P['Server Status']))
 check(P['MCP Server'] == 'Off', 'property reset to Off')
+check(hub.__hidden['Port'] and hub.__hidden['Actions Allowed'] and hub.__hidden['Server Address'] and not hub.__hidden['Password'],
+  'server settings hidden while off, Password stays')
+check(hub.__hidden['Stable Days'], 'Stable Days hidden while Automatic Updates is Off')
 
 print('Start with password')
 P['Password'] = 'correct-horse'
 P['MCP Server'] = 'On'; hub.OnPropertyChanged('MCP Server')
 check(hub.S.server.on and serverCreated == 8765, 'server on port 8765')
+check(not hub.__hidden['Port'] and not hub.__hidden['Auto Off After'] and not hub.__hidden['Turns Off At'], 'server settings shown while on')
 check(P['Server Address'] == 'http://192.168.1.50:8765/mcp', 'address ' .. tostring(P['Server Address']))
 check(drv.HubReporter.capture == true, 'driver told to capture logs')
 

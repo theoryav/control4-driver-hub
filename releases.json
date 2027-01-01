@@ -2,6 +2,21 @@
   "family": "driver-hub",
   "releases": [
     {
+      "version": "2027.01.01.1",
+      "status": "beta",
+      "critical": false,
+      "published": "2027-01-01",
+      "stable_since": null,
+      "notes": "Server settings (Auto Off After, Port, Allowed Client IPs, Actions Allowed) and server status lines are hidden while MCP Server is Off; Password stays visible. Updater 1.3.0 hides Stable Days while Automatic Updates is Off.",
+      "files": {
+        "driver_hub.c4z": {
+          "version": "2027.01.01.1",
+          "url": "https://raw.githubusercontent.com/theoryav/control4-driver-hub/main/c4z/2027.01.01.1/driver_hub.c4z",
+          "sha256": "080c0f241d1f752f615cb73ca24a192b5b48bf6aaa1e873aa2c8f5c2e19ce049"
+        }
+      }
+    },
+    {
       "version": "2026.12.31.2",
       "status": "beta",
       "critical": false,
