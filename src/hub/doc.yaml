@@ -1,0 +1,101 @@
+summary: |
+  <p><b>Purpose:</b> Driver Hub was created to speed up building and troubleshooting Control4 drivers by closing the loop between debugging, changing the code and deploying it. A desktop computer inside the Control4 network connects Claude to the controller through Driver Hub's built-in MCP server, so debug data from the drivers goes straight to Claude. Claude finds the problem and changes the driver code, and the new build is installed on the controller through the hub. Claude then reads the results from the running driver, and the loop starts again. There is no copying logs out of Composer and no manual driver update for each change.</p><ol><li><b>Debug</b>: driver logs, reports and state go through the hub to Claude.</li><li><b>Modify</b>: Claude finds the cause and changes the driver code.</li><li><b>Build</b>: the new .c4z is published to the driver's GitHub releases.</li><li><b>Deploy</b>: Claude runs <i>update_install</i> and the hub installs the build on the controller.</li><li><b>Verify</b>: Claude reads the running driver again, and the loop starts over.</li></ol><p>Deploying works by installing a complete new build (<code>.c4z</code>) that has been published to the driver's GitHub release list (<code>releases.json</code>); its SHA-256 is checked first, and bindings and programming are kept, as with Composer's Update Driver. The hub does not patch code in a running driver. To use the whole loop with your own driver, it needs the hub_reporter.lua add-on (debug data to Claude) and the theory_updater.lua add-on with a GitHub repo that holds its releases (deployment), and the hub's <b>Actions Allowed</b> must be <i>Read-only plus updates</i> (or <i>All actions</i>). It also keeps THEORY drivers up to date from GitHub.</p><p>THEORY drivers report their logs, reports and state to this agent. While its <b>MCP Server</b> is on, Claude can read them and run actions the drivers allow, without copying and pasting from Composer.</p>
+setup: |
+  <ol>
+  <li>Add <b>Driver Hub</b> under <b>Agents</b> in Composer Pro.</li>
+  <li>Set <b>Password</b> (at least 8 characters; use a long random one).</li>
+  <li>Set <b>MCP Server</b> to <b>On</b> when you want Claude to look. Copy <b>Server Address</b>.</li>
+  <li>On your PC, install the <b>Control4 Driver Hub</b> Claude Desktop extension (<code>control4_driver_hub.mcpb</code>: double-click it, or Claude Desktop &gt; Settings &gt; Extensions &gt; Advanced settings &gt; Install Extension). Paste the Server Address and the Password into its settings.</li>
+  <li>Drivers that include the hub add-on appear in <b>Connected Drivers</b>. Use <b>Ask Drivers to Check In</b> if one is missing.</li>
+  </ol>
+sections:
+- heading: Safety
+  html: |
+    <ul>
+    <li>The server is <b>off by default</b>, turns itself off after <b>Auto Off After</b>, and is always off after a controller reboot or driver update.</li>
+    <li>Every request needs the Password. Five wrong passwords in 5 minutes block that address for 15 minutes (event <i>MCP Client Blocked</i>).</li>
+    <li>Only home-network addresses (10.x, 172.16&ndash;31.x, 192.168.x, 127.x) can connect. <b>Allowed Client IPs</b> narrows it further. Never forward this port on your router.</li>
+    <li>Requests from web pages on public sites are refused.</li>
+    <li>Passwords, tokens, keys, cookies and similar values are masked in everything the server returns, including this driver's own password.</li>
+    <li><b>Actions Allowed</b>: <i>None</i>, <i>Read-only actions</i> (default: reports and status only), <i>Read-only plus updates</i> (also lets Claude install driver updates) or <i>All actions</i> (also actions that change something).</li>
+    <li>Driver logs are only collected while the server is on.</li>
+    </ul>
+- heading: What Claude can do
+  html: |
+    <table>
+    <tr><th>Tool</th><th>What it does</th></tr>
+    <tr><td>hub_status / list_drivers</td><td>Server timers and the drivers reporting to the hub, with versions and actions.</td></tr>
+    <tr><td>get_logs</td><td>Recent log lines (filter by driver, text, level; incremental with <code>since</code>).</td></tr>
+    <tr><td>get_reports</td><td>Latest reports per driver (up to 5 kept), including action results.</td></tr>
+    <tr><td>get_state</td><td>Latest state snapshot a driver published.</td></tr>
+    <tr><td>run_action</td><td>Runs a declared driver action, subject to Actions Allowed.</td></tr>
+    <tr><td>list_project_devices</td><td>Project devices with ids and driver files.</td></tr>
+    <tr><td>get_driver_versions</td><td>Version and dates from driver.xml of installed drivers (OS 4.2+).</td></tr>
+    <tr><td>get_device_variables</td><td>Variables of any device (read-only, secrets masked).</td></tr>
+    </table>
+- heading: 'For driver developers: the hub add-on'
+  html: |
+    <p>Add <code>hub_reporter.lua</code> to the driver's .c4z, <code>require('hub_reporter')</code> at the top of driver.lua, and call <code>HubReporter.Setup{...}</code> in OnDriverLateInit (see the comments at the top of that file). It finds the hub by file name <code>driver_hub.c4z</code>, does nothing if no hub is installed, and hooks ExecuteCommand for the <code>HUB_*</code> messages. Messages: driver&rarr;hub HUB_REGISTER, HUB_LOG, HUB_REPORT, HUB_STATE, HUB_ACTION_RESULT; hub&rarr;driver HUB_HELLO, HUB_CAPTURE, HUB_RUN_ACTION (via C4:SendToDevice, long text split in 6 KB parts).</p>
+properties:
+  MCP Server: Off / On.
+  Auto Off After: 15 minutes to 8 hours (default 1 hour). Changing it while on restarts the timer.
+  Password: Required, 8+ characters.
+  Port: TCP port on the controller (default 8765).
+  Allowed Client IPs: Optional, comma separated, e.g. <code>192.168.1.20</code> or <code>192.168.1.*</code>. Blank = any home-network address.
+  Actions Allowed: None / Read-only actions / Read-only plus updates / All actions.
+  Server Status: On, Off (with the reason), or Offline when the port could not be opened.
+  Server Address: Address and port to put in the PC extension.
+  Turns Off At: When the server turns itself off. Empty while off.
+  Last Client: Address and time of the last client that connected.
+  Connected Drivers: Drivers that have checked in with the hub.
+actions:
+  Start MCP Server: Turns the server on. It still turns off after Auto Off After.
+  Stop MCP Server: Turns the server off.
+  Restart Auto-Off Timer: Starts the Auto Off After time again from now, while the server is on.
+  Ask Drivers to Check In: Asks every driver with the hub add-on to register again.
+  Print Status: Writes the server state, timers and registered drivers to the Lua output.
+  Clear Logs and Reports: Deletes the log lines and reports the hub has collected.
+  Forget Drivers: Clears the list of registered drivers. Drivers that are still there check in again.
+commands:
+  Start MCP Server: Turns the server on. It still turns off after Auto Off After.
+  Stop MCP Server: Turns the server off.
+events:
+  MCP Server Started: The server turns on.
+  MCP Server Stopped: The server turns off, by hand, by programming or by the Auto Off timer.
+  MCP Client Blocked: A client address is blocked for 15 minutes after 5 wrong passwords in 5 minutes.
+troubleshooting: |
+  <ul>
+  <li><b>Server Status says set a Password</b>: the password is missing or shorter than 8 characters.</li>
+  <li><b>could not open port</b>: another driver uses it; pick another Port.</li>
+  <li><b>Claude says the hub did not answer</b>: the server timed out (turn it on again), the PC is off the home network, or the address/password in the extension are wrong.</li>
+  <li><b>A driver is missing</b>: it needs the add-on; press Ask Drivers to Check In.</li>
+  </ul>
+updates_extra: <p>Installing writes the .c4z into the controller's driver store and asks Director to run the same update as Composer's Update Driver, so bindings and programming are kept. This method is not documented by Control4; if an OS update blocks it, Update Status says so and you can update in Composer as usual. If the MCP server was on when the hub updated itself, it comes back on afterwards for the time that was left on its timer; any other restart leaves it off. Claude can run <code>update_check</code> and <code>update_install</code> through the hub (installs need <i>Read-only plus updates</i> or <i>All actions</i>).</p>
+technical: |
+  <p>HTTP/1.1 on the controller, <code>POST /mcp</code>, JSON-RPC 2.0 with plain JSON responses (no SSE). Header <code>Authorization: Bearer &lt;password&gt;</code>. Answers MCP protocol versions 2024-11-05 to 2025-11-25 (initialize handshake) and 2026-07-28 (stateless, server/discover). <code>GET /health</code> answers <code>ok</code> without a password.</p>
+history:
+- '2027.01.01.3: The Documentation tab has a new Ideas and examples section. No other changes.'
+- '2027.01.01.2: MCP server settings (Auto Off After, Port, Allowed Client IPs, Actions Allowed, Server Address, Turns Off At, Last Client) stay visible while MCP Server is Off, because they can be needed for setup. Updater 1.3.0: Stable Days is hidden while Automatic Updates is Off.'
+- '2027.01.01.1: Withdrawn, replaced by 2027.01.01.2: hid the MCP server settings while MCP Server was Off. Updater 1.3.0: Stable Days is hidden while Automatic Updates is Off.'
+- '2026.12.31.2: Documentation rewritten in the shared layout: every property, action, command, event, variable and connection is listed and explained. Nothing else changed.'
+- '2026.12.31.1: Composer icons at the sizes Composer expects (16 px small, 32 px large).'
+- '2026.12.30.2: Current Version also shows the installed release''s status from GitHub, e.g. "2026.12.30.2 (beta)"; it follows status changes (beta to stable, withdrawn) at each update check.'
+- '2026.12.30.1: date-based versions from now on (YYYY.MM.DD.N); new read-only get_driver_versions tool.'
+- '0.2.5: (xml 8, 2026-12-30): test release for the updater (no functional changes).'
+- '0.2.4: (xml 7, 2026-12-30): fixes installs failing at the file write; logs each install step; update check and install actions for Claude; Read-only plus updates setting; MCP server resumes after the hub updates itself.'
+- '0.2.3: (xml 6, 2026-12-30): checks for updates by itself 20-80 seconds after starting.'
+- '0.2.2: (xml 5, 2026-12-30): first release delivered by the updater (no functional changes).'
+- '0.2.1: (xml 4, 2026-12-30): update source set to github.com/theoryav/control4-driver-hub.'
+- '0.2.0: (xml 3, 2026-12-30): GitHub updater (Current/Server Version, version dropdown, automatic stable updates). Driver Version property replaced by Current Version.'
+- '0.1.1: (xml 2, 2026-12-30): project device list now includes proxies, agents and rooms.'
+- '0.1.0: (xml 1, 2026-12-30): first test version, MCP server half only.'
+ideas:
+- title: Turn the server on only when needed
+  why: The server only needs to run while someone is working with an AI assistant, and a server that is off can't be reached.
+  how: Run <b>Start MCP Server</b> from a keypad button or Composer action when needed. <b>Auto Off After</b> turns it off again by itself, or run <b>Stop MCP Server</b>.
+- title: Hear when an unknown client is refused
+  why: A refused connection may be a misconfigured computer, or someone who shouldn't be trying.
+  how: Send a push notification on <b>MCP Client Blocked</b>. Set <b>Allowed Client IPs</b> to the computers that should connect.
+- title: Know when the server starts and stops
+  why: It is good to know when the controller is open to an assistant.
+  how: Send a notification on <b>MCP Server Started</b> and <b>MCP Server Stopped</b>.

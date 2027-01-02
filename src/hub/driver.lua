@@ -25,7 +25,7 @@
 ]]
 
 DRIVER_NAME    = 'Driver Hub'
-DRIVER_VERSION = '2026.12.30.1'
+DRIVER_VERSION = '2027.01.01.3'
 HUB_C4Z        = 'driver_hub.c4z'
 UPDATE_REPO    = 'theoryav/control4-driver-hub'
 
@@ -72,8 +72,21 @@ local function prop(name)
   return v
 end
 
+local ShowHide
 local function setProp(name, value)
   pcall(function() C4:UpdateProperty(name, tostring(value)) end)
+  if name == 'MCP Server' and ShowHide then ShowHide() end
+end
+
+-- Server settings always stay visible, including while the server is off,
+-- because they can be needed for setup (the MCP server is the
+-- exception to hiding unused settings). Shown again at start-up in case an
+-- earlier build hid them.
+ShowHide = function()
+  for _, n in ipairs({ 'Auto Off After', 'Port', 'Allowed Client IPs', 'Actions Allowed',
+      'Server Address', 'Turns Off At', 'Last Client' }) do
+    pcall(function() C4:SetPropertyAttribs(n, 0) end)
+  end
 end
 
 local function myId()
@@ -1259,6 +1272,7 @@ end
 function OnPropertyChanged(name)
   local v = prop(name)
   if name == 'MCP Server' then
+    ShowHide()
     if v == 'On' then StartServer() else StopServer() end
   elseif name == 'Port' then
     if S.server.on then StopServer('port changed'); setProp('MCP Server', 'On'); StartServer() end

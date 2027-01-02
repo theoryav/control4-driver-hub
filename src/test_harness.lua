@@ -29,6 +29,8 @@ local function makeC4(id, file, env)
   function C4:GetDriverFileName() return file end
   function C4:GetDeviceDisplayName(d) return envs[d] and envs[d].__name or ('Dev' .. tostring(d)) end
   function C4:UpdateProperty(n, v) env.Properties[n] = v end
+  env.__hidden = {}
+  function C4:SetPropertyAttribs(n, a) env.__hidden[n] = (a == 1) or nil end
   function C4:FireEvent(e) env.__events[#env.__events + 1] = e end
   function C4:SetTimer(ms, fn, rep)
     tid = tid + 1
@@ -136,11 +138,15 @@ print('Server refuses to start without password')
 P['MCP Server'] = 'On'; hub.OnPropertyChanged('MCP Server')
 check(not hub.S.server.on and P['Server Status']:find('Password'), 'not started: ' .. tostring(P['Server Status']))
 check(P['MCP Server'] == 'Off', 'property reset to Off')
+check(not hub.__hidden['Port'] and not hub.__hidden['Actions Allowed'] and not hub.__hidden['Server Address'] and not hub.__hidden['Password'],
+  'server settings stay visible while off')
+check(hub.__hidden['Stable Days'], 'Stable Days hidden while Automatic Updates is Off')
 
 print('Start with password')
 P['Password'] = 'correct-horse'
 P['MCP Server'] = 'On'; hub.OnPropertyChanged('MCP Server')
 check(hub.S.server.on and serverCreated == 8765, 'server on port 8765')
+check(not hub.__hidden['Port'] and not hub.__hidden['Auto Off After'] and not hub.__hidden['Turns Off At'], 'server settings shown while on')
 check(P['Server Address'] == 'http://192.168.1.50:8765/mcp', 'address ' .. tostring(P['Server Address']))
 check(drv.HubReporter.capture == true, 'driver told to capture logs')
 
@@ -374,7 +380,7 @@ P2['Actions Allowed'] = 'Read-only plus updates'
 code, r = rpc('tools/call', { name = 'run_action', arguments = { driver = '100', action = 'update_install', args = { version = '9999.0.0' } } })
 check(store['driver_hub.c4z'] == hubBody and #soap == 1, 'install allowed under Read-only plus updates')
 local resume = hub2.PersistData.HubResume or ''
-check(resume:find('|2026.12.30.1$'), 'resume note saved before own update: ' .. resume)
+check(resume:find('|' .. hub2.DRIVER_VERSION:gsub('%.', '%%.') .. '$'), 'resume note saved before own update: ' .. resume)
 code, r = rpc('tools/call', { name = 'run_action', arguments = { driver = 'Test', action = 'reboot' } })
 check(r.result.isError, 'non-update changing action still blocked')
 
@@ -385,7 +391,7 @@ hub3.PersistData = hub2.PersistData
 hub3.DRIVER_VERSION_OVERRIDE = true
 for k, v in pairs(P2) do hub3.Properties[k] = v end
 -- pretend the new build is a different version
-local src = io.open(BASE .. '/hub/driver.lua'):read('*a'):gsub("DRIVER_VERSION = '2026.12.30.1'", "DRIVER_VERSION = '9999.0.0'")
+local src = io.open(BASE .. '/hub/driver.lua'):read('*a'):gsub("DRIVER_VERSION = '[%d%.]+'", "DRIVER_VERSION = '9999.0.0'", 1)
 local f3 = assert(loadstring(src)); setfenv(f3, hub3); f3()
 hub3.C4.CreateServer = hub.C4.CreateServer
 hub3.OnDriverInit(); hub3.OnDriverLateInit()

@@ -2,6 +2,96 @@
   "family": "driver-hub",
   "releases": [
     {
+      "version": "2027.01.01.3",
+      "status": "beta",
+      "critical": false,
+      "published": "2027-01-01",
+      "stable_since": null,
+      "notes": "Documentation only: new Ideas and examples section in every driver. No code changes.",
+      "files": {
+        "driver_hub.c4z": {
+          "version": "2027.01.01.3",
+          "url": "https://raw.githubusercontent.com/theoryav/control4-driver-hub/main/c4z/2027.01.01.3/driver_hub.c4z",
+          "sha256": "2f4e38b1f938ab0d122bce2e7afbb18b3323fc99839ba898805fa5cd56b9ff53"
+        }
+      }
+    },
+    {
+      "version": "2027.01.01.2",
+      "status": "beta",
+      "critical": false,
+      "published": "2027-01-01",
+      "stable_since": null,
+      "notes": "MCP server settings (Auto Off After, Port, Allowed Client IPs, Actions Allowed and the status lines) stay visible while MCP Server is Off, because they can be needed for setup. Updater 1.3.0 hides Stable Days while Automatic Updates is Off.",
+      "files": {
+        "driver_hub.c4z": {
+          "version": "2027.01.01.2",
+          "url": "https://raw.githubusercontent.com/theoryav/control4-driver-hub/main/c4z/2027.01.01.2/driver_hub.c4z",
+          "sha256": "c0b9a9d9cfdbf87b65ddd5a790fbd88e786c02b5495810a19c4bada221bc6dbd"
+        }
+      }
+    },
+    {
+      "version": "2027.01.01.1",
+      "status": "withdrawn",
+      "critical": false,
+      "published": "2027-01-01",
+      "stable_since": null,
+      "notes": "Server settings (Auto Off After, Port, Allowed Client IPs, Actions Allowed) and server status lines are hidden while MCP Server is Off; Password stays visible. Updater 1.3.0 hides Stable Days while Automatic Updates is Off.",
+      "files": {
+        "driver_hub.c4z": {
+          "version": "2027.01.01.1",
+          "url": "https://raw.githubusercontent.com/theoryav/control4-driver-hub/main/c4z/2027.01.01.1/driver_hub.c4z",
+          "sha256": "080c0f241d1f752f615cb73ca24a192b5b48bf6aaa1e873aa2c8f5c2e19ce049"
+        }
+      }
+    },
+    {
+      "version": "2026.12.31.2",
+      "status": "beta",
+      "critical": false,
+      "published": "2026-12-31",
+      "stable_since": null,
+      "notes": "Documentation only: each driver's Documentation tab now uses the same layout, with every property, action, command, event, variable and connection listed and explained. Nothing else changed. Installs as an update.",
+      "files": {
+        "driver_hub.c4z": {
+          "version": "2026.12.31.2",
+          "url": "https://raw.githubusercontent.com/theoryav/control4-driver-hub/main/c4z/2026.12.31.2/driver_hub.c4z",
+          "sha256": "31ccbf815c4f5a52ca5579d2ba4fae14a513ce92d927f9985fd2413cde01d4c9"
+        }
+      }
+    },
+    {
+      "version": "2026.12.31.1",
+      "status": "beta",
+      "critical": false,
+      "published": "2026-12-31",
+      "stable_since": null,
+      "notes": "Composer icons at the right sizes (16 px small, 32 px large). No other changes.",
+      "files": {
+        "driver_hub.c4z": {
+          "version": "2026.12.31.1",
+          "url": "https://raw.githubusercontent.com/theoryav/control4-driver-hub/main/c4z/2026.12.31.1/driver_hub.c4z",
+          "sha256": "876d378818efbb89dd42704f7d0a1b60684d8f77b30c5b3ab48547da172706c9"
+        }
+      }
+    },
+    {
+      "version": "2026.12.30.2",
+      "status": "beta",
+      "critical": false,
+      "published": "2026-12-30",
+      "stable_since": null,
+      "notes": "Current Version shows the installed release's status (for example beta or stable), read from GitHub at each update check.",
+      "files": {
+        "driver_hub.c4z": {
+          "version": "2026.12.30.2",
+          "url": "https://raw.githubusercontent.com/theoryav/control4-driver-hub/main/c4z/2026.12.30.2/driver_hub.c4z",
+          "sha256": "b87cdff0e2cfa73632fa2e56fe881cbacd521ab2f237abe862088f144a748529"
+        }
+      }
+    },
+    {
       "version": "2026.12.30.1",
       "status": "beta",
       "critical": false,
