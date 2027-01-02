@@ -85,3 +85,7 @@ cd src/hub && cp ../addon/theory_updater.lua . && zip -X -r driver_hub.c4z drive
 Versions are dates: `DRIVER_VERSION = 'YYYY.MM.DD.N'` in driver.lua (N = build number that day, from 1) and `<version>YYYYMMDDNN</version>` in driver.xml, e.g. 2026.12.30.1 and 2026123001. Bump both for every build.
 
 Documentation: each driver's Documentation tab (`src/<driver>/www/documentation.html`) is made by `python3 tools/docgen.py` from `src/<driver>/doc.yaml`, driver.xml and driver.lua. Edit doc.yaml, not the HTML. Run `python3 tools/docgen.py --check` before every build: it fails if any property, action, command, event, variable or connection is not documented, or if the version history doesn't match the driver's version.
+
+## Licence
+
+Copyright (c) 2026-2027 Steven Stogrin and THEORY. Released under the MIT licence, see [LICENSE](LICENSE): anyone may use, change, share or sell this code, as long as the copyright and licence notice stay with it. It comes with no warranty.
