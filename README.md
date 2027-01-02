@@ -17,6 +17,14 @@ A Control4 agent driver by THEORY that:
 
 **New here? Read [Connecting Claude to the Driver Hub](docs/CLAUDE_SETUP.md)**: what the hub is for (an assistant reading driver logs, reports and state straight from the controller while you troubleshoot or develop a driver, instead of copying from Composer), step-by-step setup, a worked example, adding your own driver, safety settings and connection problems.
 
+## Driver in this repo
+
+| Driver | File | Type | Version | Status | What it does |
+|---|---|---|---|---|---|
+| Driver Hub | `driver_hub.c4z` | Agent | 2027.01.01.3 | beta | MCP server for Claude plus the GitHub updater for THEORY drivers |
+
+Status is the release status the updater sees in `releases.json` (beta, release candidate or stable). `python3 tools/readme_status.py` checks this table against it, and `--fix` updates it.
+
 ## Install
 
 1. Download the latest `driver_hub.c4z` from [`c4z/`](c4z/) and add **Driver Hub** under **Agents** in Composer Pro (OS 3.3 or later).
