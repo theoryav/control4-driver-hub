@@ -17,12 +17,38 @@ A Control4 agent driver by THEORY that:
 
 **New here? Read [Connecting Claude to the Driver Hub](docs/CLAUDE_SETUP.md)**: what the hub is for (an assistant reading driver logs, reports and state straight from the controller while you troubleshoot or develop a driver, instead of copying from Composer), step-by-step setup, a worked example, adding your own driver, safety settings and connection problems.
 
+## Driver in this repo
+
+| Driver | File | Type | Version | Status | What it does |
+|---|---|---|---|---|---|
+| Driver Hub | `driver_hub.c4z` | Agent | 2027.01.01.3 | beta | MCP server for Claude plus the GitHub updater for THEORY drivers |
+
+Status is the release status the updater sees in `releases.json` (beta, release candidate or stable). `python3 tools/readme_status.py` checks this table against it, and `--fix` updates it.
+
 ## Install
 
 1. Download the latest `driver_hub.c4z` from [`c4z/`](c4z/) and add **Driver Hub** under **Agents** in Composer Pro (OS 3.3 or later).
 2. For Claude access, install [`extension/control4_driver_hub.mcpb`](extension/) in Claude Desktop (Settings > Extensions > Advanced settings > Install Extension) and enter the hub's Server Address and Password. Full steps: [docs/CLAUDE_SETUP.md](docs/CLAUDE_SETUP.md).
 
 Full documentation is in the driver's Documentation tab ([`src/hub/www/documentation.html`](src/hub/www/documentation.html)).
+
+## Graphics
+
+### Icons
+
+![Composer and Navigator icons used by these drivers](docs/icons.png)
+
+Built from the published `.c4z` files with `python3 tools/icon_sheet.py`. Run it again after changing any icon.
+
+## Tested equipment
+
+Confirmed working on real hardware.
+
+| Controller | OS | Driver version | Verified |
+| --- | --- | --- | --- |
+| Control4 CORE 3 | 4.3.0 | 0.1.0 to 0.2.5 (beta) | MCP server: hub status, driver logs and device variables read from Claude Desktop through the extension. Updater: 0.2.5 installed from GitHub, the driver restarted and reconnected on its own. |
+
+Other controllers running OS 3.3 or later should work but have not been tested yet. Reports are welcome.
 
 ## Repository layout
 
