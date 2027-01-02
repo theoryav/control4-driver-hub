@@ -26,7 +26,7 @@
 ]]
 
 DRIVER_NAME    = 'Driver Hub'
-DRIVER_VERSION = '2027.01.01.3'
+DRIVER_VERSION = '2027.01.01.4'
 HUB_C4Z        = 'driver_hub.c4z'
 UPDATE_REPO    = 'theoryav/control4-driver-hub'
 

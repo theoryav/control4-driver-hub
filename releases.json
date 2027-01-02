@@ -2,6 +2,21 @@
   "family": "driver-hub",
   "releases": [
     {
+      "version": "2027.01.01.4",
+      "status": "beta",
+      "critical": false,
+      "published": "2027-01-02",
+      "stable_since": null,
+      "notes": "Adds the MIT licence notice (Steven Stogrin and THEORY) to the code, driver.xml and Documentation tab. No other changes.",
+      "files": {
+        "driver_hub.c4z": {
+          "version": "2027.01.01.4",
+          "url": "https://raw.githubusercontent.com/theoryav/control4-driver-hub/main/c4z/2027.01.01.4/driver_hub.c4z",
+          "sha256": "de271f24e2af5c2e91f6e7114d90d50e4fdfd04bac14853d8f2b4184b062755d"
+        }
+      }
+    },
+    {
       "version": "2027.01.01.3",
       "status": "beta",
       "critical": false,

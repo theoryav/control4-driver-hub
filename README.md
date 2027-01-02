@@ -21,7 +21,7 @@ A Control4 agent driver by THEORY that:
 
 | Driver | File | Type | Version | Status | What it does |
 |---|---|---|---|---|---|
-| Driver Hub | `driver_hub.c4z` | Agent | 2027.01.01.3 | beta | MCP server for Claude plus the GitHub updater for THEORY drivers |
+| Driver Hub | `driver_hub.c4z` | Agent | 2027.01.01.4 | beta | MCP server for Claude plus the GitHub updater for THEORY drivers |
 
 Status is the release status the updater sees in `releases.json` (beta, release candidate or stable). `python3 tools/readme_status.py` checks this table against it, and `--fix` updates it.
 
