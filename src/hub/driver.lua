@@ -1,3 +1,4 @@
+-- Copyright (c) 2026-2027 Steven Stogrin and THEORY. MIT licence, see LICENSE in the source repository.
 --[[
   Driver Hub (agent) - test version with a built-in MCP server
   Manufacturer THEORY, creator Steven Stogrin

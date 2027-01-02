@@ -1,3 +1,4 @@
+-- Copyright (c) 2026-2027 Steven Stogrin and THEORY. MIT licence, see LICENSE in the source repository.
 -- Test harness for Driver Hub + hub_reporter add-on (Lua 5.1)
 -- run: lua5.1 test_harness.lua  (from src/)
 local BASE = arg and arg[0]:match('^(.*)/') or '.'
